@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Authenticate and correlate one retained QE→Wannier90 provider inventory.
 
-The caller supplies an already parsed :class:`QeQexsdData`, explicit UPF
+The caller supplies an already parsed :class:`QexsdData`, explicit UPF
 metadata, and an immutable manifest. This example performs no XML parsing,
 artifact discovery, calculator execution, H−T subtraction, or scientific
 acceptance decision.
@@ -16,8 +16,8 @@ from projectkoios.integrations.quantumespresso.pseudopotential import (
 )
 from projectkoios.integrations.quantumespresso.pw.data_extraction import (
     QePlaneWaveFrameExtractor,
-    QeQexsdData,
     QeWavefunctionOverlapMetric,
+    QexsdData,
 )
 from projectkoios.integrations.quantumespresso.pw2wannier90 import (
     QeWannier90AuthenticatedParser,
@@ -33,16 +33,21 @@ def authenticate_retained_provider(
     *,
     run_root: Path,
     manifest: QeWannier90PlaneWaveArtifactManifest,
-    qexsd: QeQexsdData,
+    qexsd: QexsdData,
     pseudopotentials: tuple[QePwPseudopotential, ...],
     overlap_metric: QeWavefunctionOverlapMetric,
     eigenvalue_unit: ModelSystemUnit,
     hamiltonian_unit: ModelSystemUnit,
+    duality_absolute_tolerance: float,
+    kpoint_reconstruction_tolerance: float,
 ) -> dict[str, int]:
     """Return structural observations after every provider gate succeeds."""
     verified_paths = QeWannier90PlaneWaveManifestVerifier().verify(manifest, run_root)
     paths = dict(zip(manifest.artifacts, verified_paths, strict=True))
-    frame = QePlaneWaveFrameExtractor().extract(
+    frame = QePlaneWaveFrameExtractor(
+        duality_absolute_tolerance=duality_absolute_tolerance,
+        kpoint_reconstruction_tolerance=kpoint_reconstruction_tolerance,
+    ).extract(
         qexsd,
         pseudopotentials=pseudopotentials,
         overlap_metric=overlap_metric,

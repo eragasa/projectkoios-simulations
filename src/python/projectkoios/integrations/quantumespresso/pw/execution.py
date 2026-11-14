@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,9 +15,13 @@ from projectkoios.integrations.quantumespresso.pseudopotential import (
 from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.execution import (
+    CalculatorExecutableBinding,
+    CalculatorExecutablePreparationFailure,
+    CalculatorExecutablePreparer,
     CalculatorExecutionRecord,
     CalculatorExecutionRequest,
     CalculatorExecutor,
+    CalculatorPreparedExecutable,
 )
 
 
@@ -26,7 +31,7 @@ class QePwSimulationExecutor:
 
     prepared_input: CalculatorInputRecord
     pseudopotentials: tuple[QePwPseudopotential, ...]
-    executable: Path
+    executable: CalculatorExecutableBinding
     working_directory: Path
     output_filename: str = "pw.out"
     timeout_seconds: float | None = None
@@ -55,8 +60,8 @@ class QePwSimulationExecutor:
             raise TypeError("pseudopotentials must contain QePwPseudopotential values")
         if any(item.path is None for item in self.pseudopotentials):
             raise ValueError("QE PW pseudopotentials must have deployment paths")
-        if not isinstance(self.executable, Path) or not self.executable.is_absolute():
-            raise ValueError("executable must be an absolute Path")
+        if type(self.executable) is not CalculatorExecutableBinding:
+            raise TypeError("executable must be a CalculatorExecutableBinding")
         if not isinstance(self.working_directory, Path):
             raise TypeError("working_directory must be a Path")
         if not self.working_directory.is_dir() or self.working_directory.is_symlink():
@@ -113,8 +118,9 @@ class QePwSimulationExecutor:
             self.output_filename,
             "pw.err",
             "execution.json",
+            ".projectkoios-pw.x",
         }
-        if len(execution_output_filenames) != 3:
+        if len(execution_output_filenames) != 4:
             raise ValueError("QE execution output filenames must be distinct")
         if execution_output_filenames.intersection(required_input_filenames):
             raise ValueError(
@@ -130,8 +136,9 @@ class QePwSimulationExecutor:
             for artifact in self.prepared_input.artifacts
             if artifact.role == "primary-input"
         )
+        staged_executable = self.working_directory / ".projectkoios-pw.x"
         request = CalculatorExecutionRequest(
-            command=(str(self.executable), "-in", primary_input.filename),
+            command=(str(staged_executable), "-in", primary_input.filename),
             working_directory=self.working_directory,
             stdout_filename=self.output_filename,
             stderr_filename="pw.err",
@@ -144,6 +151,14 @@ class QePwSimulationExecutor:
         )
         executor = CalculatorExecutor()
         try:
+            preparation = CalculatorExecutablePreparer(self.executable).prepare()
+            if type(preparation) is CalculatorExecutablePreparationFailure:
+                raise ValueError(
+                    "executable preparation failed: "
+                    f"{preparation.code.value}: {preparation.observed_condition}"
+                )
+            assert type(preparation) is CalculatorPreparedExecutable
+            _copy_executable_atomic(preparation, staged_executable)
             _prepare_outdir(self.working_directory, "./tmp/")
             for artifact in self.prepared_input.artifacts:
                 _write_atomic(
@@ -190,6 +205,43 @@ def _write_atomic(destination: Path, payload: bytes) -> None:
             temporary.flush()
             os.fsync(temporary.fileno())
         os.replace(temporary_name, destination)
+    finally:
+        if temporary_name is not None and os.path.exists(temporary_name):
+            os.unlink(temporary_name)
+
+
+def _copy_executable_atomic(
+    prepared: CalculatorPreparedExecutable,
+    destination: Path,
+) -> None:
+    temporary_name: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=destination.parent,
+            prefix=f".{destination.name}.",
+            delete=False,
+        ) as temporary:
+            temporary_name = temporary.name
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            descriptor = os.open(prepared.binding.path, flags)
+            with os.fdopen(descriptor, "rb") as stream:
+                shutil.copyfileobj(stream, temporary)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        os.chmod(temporary_name, 0o500)
+        # No-replace publication preserves a pre-existing attempt artifact.
+        os.link(temporary_name, destination)
+        binding = CalculatorExecutableBinding(
+            identity=prepared.binding.identity,
+            path=destination,
+        )
+        verification = CalculatorExecutablePreparer(binding).prepare()
+        if type(verification) is CalculatorExecutablePreparationFailure:
+            raise ValueError(
+                "staged executable verification failed: "
+                f"{verification.code.value}: {verification.observed_condition}"
+            )
     finally:
         if temporary_name is not None and os.path.exists(temporary_name):
             os.unlink(temporary_name)

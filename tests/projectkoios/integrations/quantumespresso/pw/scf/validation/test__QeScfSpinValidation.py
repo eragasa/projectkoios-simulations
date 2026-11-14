@@ -47,6 +47,10 @@ from projectkoios.simulations.dft.pw.scf.request import PwDftScfRequest
 from projectkoios.simulations.dft.pw.scf.specification import PwDftScfSpecification
 from projectkoios.simulations.dft.pw.settings import PwDftKPointSamplingPolicy
 from projectkoios.simulations.dft.pw.simulation import PwDftSimulation
+from projectkoios.simulations.execution import (
+    CalculatorExecutableBinding,
+    CalculatorExecutableIdentity,
+)
 from projectkoios.simulations.structure.library import (
     StructureLibraryManifestLoader,
     StructureResolution,
@@ -303,7 +307,15 @@ def _execute(
     QePwSimulationExecutor(
         prepared_input=prepared_input,
         pseudopotentials=(qe_pseudopotential,),
-        executable=executable,
+        executable=CalculatorExecutableBinding(
+            identity=CalculatorExecutableIdentity(
+                calculator_name="Quantum ESPRESSO pw.x",
+                calculator_version="7.5",
+                byte_size=_PW_EXECUTABLE_BYTE_SIZE,
+                sha256=_PW_EXECUTABLE_SHA256,
+            ),
+            path=executable,
+        ),
         working_directory=working_directory,
         output_filename="pw.out",
         timeout_seconds=300.0,

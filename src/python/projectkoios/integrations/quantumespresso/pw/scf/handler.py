@@ -33,6 +33,7 @@ from projectkoios.simulations.dft.pw.scf.handler import (
     PwDftScfHandlerTask,
 )
 from projectkoios.simulations.execution import (
+    CalculatorExecutableBinding,
     CalculatorExecutionError,
 )
 
@@ -43,7 +44,7 @@ class QePwDftScfTask(PwDftScfHandlerTask):
 
     prepared_input: CalculatorInputRecord
     pseudopotentials: tuple[QePwPseudopotential, ...]
-    executable: Path
+    executable: CalculatorExecutableBinding
     working_directory: Path
     timeout_seconds: float | None = None
     execution_authorized: bool = False
@@ -58,8 +59,8 @@ class QePwDftScfTask(PwDftScfHandlerTask):
             raise TypeError("pseudopotentials must contain QePwPseudopotential values")
         if any(item.path is None for item in self.pseudopotentials):
             raise ValueError("QE PW pseudopotentials must have deployment paths")
-        if not isinstance(self.executable, Path) or not self.executable.is_absolute():
-            raise ValueError("executable must be an absolute Path")
+        if type(self.executable) is not CalculatorExecutableBinding:
+            raise TypeError("executable must be a CalculatorExecutableBinding")
         if not isinstance(self.working_directory, Path):
             raise TypeError("working_directory must be a Path")
         if not self.working_directory.is_dir() or self.working_directory.is_symlink():

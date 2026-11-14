@@ -29,6 +29,9 @@ from projectkoios.simulations.execution import (
     CalculatorExecutor,
     ExecutionStatus,
 )
+from tests.projectkoios.integrations.quantumespresso.pw.execution.support import (
+    executable_binding,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -45,7 +48,7 @@ class QePwSimulationExecutorTest(unittest.TestCase):
                 QePwSimulationExecutor(
                     prepared_input=prepared,
                     pseudopotentials=(pseudopotential,),
-                    executable=Path(sys.executable),
+                    executable=executable_binding(Path(sys.executable)),
                     working_directory=working_directory,
                     output_filename="pw.in",
                 )
@@ -61,7 +64,7 @@ class QePwSimulationExecutorTest(unittest.TestCase):
                 QePwSimulationExecutor(
                     prepared_input=prepared,
                     pseudopotentials=(pseudopotential,),
-                    executable=Path(sys.executable),
+                    executable=executable_binding(Path(sys.executable)),
                     working_directory=working_directory,
                 ).execute()
 
@@ -81,7 +84,7 @@ class QePwSimulationExecutorTest(unittest.TestCase):
                 QePwSimulationExecutor(
                     prepared_input=prepared,
                     pseudopotentials=(pseudopotential,),
-                    executable=Path(sys.executable),
+                    executable=executable_binding(Path(sys.executable)),
                     working_directory=working_directory,
                 ).execute()
 
@@ -114,7 +117,7 @@ class QePwSimulationExecutorTest(unittest.TestCase):
                 QePwSimulationExecutor(
                     prepared_input=prepared,
                     pseudopotentials=(deployed,),
-                    executable=Path(sys.executable),
+                    executable=executable_binding(Path(sys.executable)),
                     working_directory=working_directory,
                     execution_authorized=True,
                 ).execute()
@@ -140,7 +143,7 @@ class QePwSimulationExecutorTest(unittest.TestCase):
             executor = QePwSimulationExecutor(
                 prepared_input=prepared,
                 pseudopotentials=(pseudopotential,),
-                executable=Path(sys.executable),
+                executable=executable_binding(Path(sys.executable)),
                 working_directory=working_directory,
                 execution_authorized=True,
             )
@@ -172,7 +175,7 @@ class QePwSimulationExecutorTest(unittest.TestCase):
             executor = QePwSimulationExecutor(
                 prepared_input=prepared,
                 pseudopotentials=(pseudopotential,),
-                executable=Path(sys.executable),
+                executable=executable_binding(Path(sys.executable)),
                 working_directory=working_directory,
                 execution_authorized=True,
             )

@@ -43,6 +43,9 @@ from projectkoios.simulations.execution import (
     CalculatorExecutionRecord,
     ExecutionStatus,
 )
+from tests.projectkoios.integrations.quantumespresso.pw.execution.support import (
+    executable_binding,
+)
 from tests.projectkoios.integrations.quantumespresso.pw.scf import (
     support as qe_support,
 )
@@ -141,7 +144,7 @@ def _handler(
         output_artifact_id="run/pw.out",
         prepared_input=qe_support.qe_prepared_input(),
         pseudopotentials=(qe_support.qe_pseudopotential(pseudopotential_path),),
-        executable=Path(sys.executable),
+        executable=executable_binding(Path(sys.executable)),
         working_directory=run,
         execution_authorized=execution_authorized,
     )
