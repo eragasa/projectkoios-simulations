@@ -1,10 +1,27 @@
-"""QE-native input policy for fixed-cell ``relax`` calculations."""
+"""QE-native configuration for fixed-cell ``pw.x`` relaxation input."""
 
 from __future__ import annotations
 
-from projectkoios.integrations.quantumespresso.pw.inputfile.configuration import (  # noqa: E501
-    QeRelaxationInputConfiguration,
+from dataclasses import dataclass
+
+from projectkoios.integrations.quantumespresso.pw.configuration import (
+    QePwConfiguration,
+)
+from projectkoios.integrations.quantumespresso.pw.inputfile.ions import (
+    QeIonDynamics,
 )
 
-QeRelaxProjectionConfiguration = QeRelaxationInputConfiguration
-"""Alias the common configuration because fixed-cell relax adds no fields."""
+
+@dataclass(frozen=True, slots=True)
+class QePwRelaxConfiguration(QePwConfiguration):
+    """Declare native choices for fixed-cell ``pw.x`` relaxation."""
+
+    ion_dynamics: QeIonDynamics
+
+    def __post_init__(self) -> None:
+        super(QePwRelaxConfiguration, self).__post_init__()
+        if type(self.ion_dynamics) is not QeIonDynamics:
+            raise TypeError("ion_dynamics must be a QeIonDynamics")
+
+
+__all__ = ("QePwRelaxConfiguration",)

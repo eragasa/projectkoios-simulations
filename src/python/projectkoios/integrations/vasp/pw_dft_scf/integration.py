@@ -6,16 +6,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from projectkoios.integrations.vasp.pw_dft_scf.configuration import (
-    VaspScfProjectionConfiguration,
+    VaspPwScfConfiguration,
 )
 from projectkoios.integrations.vasp.pw_dft_scf.output_analysis import (
     VaspScfOutputArtifactAnalyzer,
 )
-from projectkoios.integrations.vasp.pw_dft_scf.projection import (
-    VASP_SCF_INTEGRATION_ID,
-    VaspScfInputProjector,
+from projectkoios.integrations.vasp.pw_dft_scf.preparation import (
+    VaspScfInputPreparer,
 )
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.dft.pw.scf.base import PwDftScfObservation
 from projectkoios.simulations.dft.pw.scf.integration import PwDftScfIntegration
@@ -25,35 +24,31 @@ from projectkoios.simulations.structure import StructureResolution
 
 @dataclass(frozen=True, slots=True)
 class VaspScfIntegration(PwDftScfIntegration):
-    """Compose maintained VASP projection and retained-output analysis."""
+    """Compose maintained VASP input preparation and retained-output analysis."""
 
     artifact_root: Path
-    projection_configuration: VaspScfProjectionConfiguration
+    configuration: VaspPwScfConfiguration
 
     def __post_init__(self) -> None:
         if not self.artifact_root.is_dir() or self.artifact_root.is_symlink():
             raise ValueError("artifact_root must be an existing nonsymlink directory")
-        if type(self.projection_configuration) is not VaspScfProjectionConfiguration:
-            raise TypeError(
-                "projection_configuration must be a VaspScfProjectionConfiguration"
-            )
+        if type(self.configuration) is not VaspPwScfConfiguration:
+            raise TypeError("configuration must be a VaspPwScfConfiguration")
 
     @property
-    def integration_id(self) -> CalculatorIntegrationId:
-        """Return the stable VASP backend identity."""
-        return VASP_SCF_INTEGRATION_ID
+    def integration_id(self) -> CalculatorIntegrationEnum:
+        """Select the VASP calculator integration."""
+        return CalculatorIntegrationEnum.VASP
 
-    def project(
+    def prepare(
         self,
         request: PwDftScfRequest,
         structure: StructureResolution,
     ) -> CalculatorInputRecord:
-        """Project common intent through maintained VASP input writers."""
+        """Prepare common intent through maintained VASP input writers."""
         # The exact record-to-bytes check is completed before VASP translation;
         # this adapter therefore receives, rather than invents, resolved geometry.
-        return VaspScfInputProjector(self.projection_configuration).project(
-            request, structure
-        )
+        return VaspScfInputPreparer(self.configuration).prepare(request, structure)
 
     def analyze(self, output_artifact_id: str) -> PwDftScfObservation:
         """Normalize one retained successful OUTCAR observation."""

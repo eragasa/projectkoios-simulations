@@ -34,7 +34,7 @@ The corresponding release source is `PW/Doc/INPUT_PW.def` under
 This enum contains the documented base spellings only. Quantum ESPRESSO also
 documents compound `ibrav+option` syntax; the maintained adapter does not model
 those compound strings. Its generated input uses `ibrav = 0`, so the
-`vc-relax` projector rejects the base `ibrav` value rather than emitting an
+`vc-relax` assembler rejects the base `ibrav` value rather than emitting an
 ineffective constraint.
 
 Quantum ESPRESSO warns that some constraints are unsuitable for nonorthogonal

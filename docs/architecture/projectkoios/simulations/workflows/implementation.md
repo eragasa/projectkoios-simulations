@@ -8,7 +8,7 @@ Production code resides at
 - `_optional_dependencies.py` guards the required neutral simulation contracts;
 - `pw_dft_scf` contains configuration, recipe, comparison, convergence, replay,
   workflow-source, and optional local-CPN modules; and
-- `pw_dft_relaxation` contains projection composition and workflow-source
+- `pw_dft_relaxation` contains input-preparation composition and workflow-source
   modules.
 
 The umbrella uses `src/python/projectkoios/simulations/py.typed`; there is no

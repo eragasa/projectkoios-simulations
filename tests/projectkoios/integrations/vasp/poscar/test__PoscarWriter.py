@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 
 from projectkoios.integrations.vasp.calculation import (
-    VaspCalculationProjector,
+    VaspCalculationAssembler,
+    VaspCalculationEnum,
 )
 from projectkoios.integrations.vasp.poscar import (
     PoscarModel,
@@ -26,13 +27,12 @@ from projectkoios.physkit.units import (
     Unitless,
     VectorQuantity,
 )
-from projectkoios.simulations.dft.pw.settings import CalculationType
 
 
 class PoscarWriterTest(unittest.TestCase):
     def test_projects_one_silicon_simulation_into_vasp(self) -> None:
         unit_cell = _silicon_unit_cell()
-        vasp_calculation = VaspCalculationProjector().project(CalculationType.scf)
+        vasp_calculation = VaspCalculationAssembler(VaspCalculationEnum.SCF).assemble()
         unit_cell_model = UnitCellModel(unit_cell=unit_cell)
         model = PoscarModel(
             comment="Silicon primitive cell",

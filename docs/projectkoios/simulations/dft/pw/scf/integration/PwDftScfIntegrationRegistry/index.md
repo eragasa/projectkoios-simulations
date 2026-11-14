@@ -1,3 +1,3 @@
 # PwDftScfIntegrationRegistry
 
-Field: `integrations`. `resolve` returns an explicitly installed backend.
+Field: `integrations`. `resolve` returns an explicitly registered integration.

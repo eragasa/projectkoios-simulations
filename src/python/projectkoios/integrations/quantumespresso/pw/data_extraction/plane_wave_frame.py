@@ -10,7 +10,7 @@ from typing import Protocol, Self, cast
 import numpy as np
 
 from projectkoios.integrations.quantumespresso.pseudopotential import (
-    QePseudopotentialFile,
+    QePwPseudopotential,
 )
 from projectkoios.integrations.quantumespresso.pw.data_extraction.qexsd import (
     QeQexsdData,
@@ -83,7 +83,7 @@ class QePlaneWaveFrame:
     """
 
     qexsd: QeQexsdData
-    pseudopotentials: tuple[QePseudopotentialFile, ...]
+    pseudopotentials: tuple[QePwPseudopotential, ...]
     reciprocal_scale_convention: QeReciprocalScaleConvention
     fft_g_vector_mapping: QeFftGVectorMapping
     fourier_convention: QeUnkFourierConvention
@@ -105,7 +105,7 @@ class QePlaneWaveFrame:
         cls,
         *,
         qexsd: QeQexsdData,
-        pseudopotentials: tuple[QePseudopotentialFile, ...],
+        pseudopotentials: tuple[QePwPseudopotential, ...],
         reciprocal_scale_convention: QeReciprocalScaleConvention,
         fft_g_vector_mapping: QeFftGVectorMapping,
         fourier_convention: QeUnkFourierConvention,
@@ -146,12 +146,8 @@ class QePlaneWaveFrame:
             raise TypeError("qexsd must be QeQexsdData")
         if type(self.pseudopotentials) is not tuple or not self.pseudopotentials:
             raise ValueError("pseudopotentials must be a nonempty tuple")
-        if any(
-            type(item) is not QePseudopotentialFile for item in self.pseudopotentials
-        ):
-            raise TypeError(
-                "pseudopotentials must contain QePseudopotentialFile values"
-            )
+        if any(type(item) is not QePwPseudopotential for item in self.pseudopotentials):
+            raise TypeError("pseudopotentials must contain QePwPseudopotential values")
         for enum_type, value, label in (
             (
                 QeReciprocalScaleConvention,
@@ -290,7 +286,7 @@ class QePlaneWaveFrameExtractor:
         self,
         qexsd: QeQexsdData,
         *,
-        pseudopotentials: tuple[QePseudopotentialFile, ...],
+        pseudopotentials: tuple[QePwPseudopotential, ...],
         overlap_metric: QeWavefunctionOverlapMetric,
         spin_channel_count: int,
         spinor_component_count: int,
@@ -304,10 +300,8 @@ class QePlaneWaveFrameExtractor:
             )
         if type(pseudopotentials) is not tuple or not pseudopotentials:
             raise ValueError("pseudopotentials must be a nonempty tuple")
-        if any(type(item) is not QePseudopotentialFile for item in pseudopotentials):
-            raise TypeError(
-                "pseudopotentials must contain QePseudopotentialFile values"
-            )
+        if any(type(item) is not QePwPseudopotential for item in pseudopotentials):
+            raise TypeError("pseudopotentials must contain QePwPseudopotential values")
         if type(overlap_metric) is not QeWavefunctionOverlapMetric:
             raise TypeError("overlap_metric must be a QeWavefunctionOverlapMetric")
         if type(spin_channel_count) is not int or spin_channel_count <= 0:
@@ -400,12 +394,11 @@ class QePlaneWaveFrameExtractor:
 
 
 def _validate_overlap_metric(
-    pseudopotentials: tuple[QePseudopotentialFile, ...],
+    pseudopotentials: tuple[QePwPseudopotential, ...],
     overlap_metric: QeWavefunctionOverlapMetric,
 ) -> None:
     formalisms = tuple(
-        _classify_pseudopotential_formalism(item.pseudopotential.formalism)
-        for item in pseudopotentials
+        _classify_pseudopotential_formalism(item.formalism) for item in pseudopotentials
     )
     observed = set(formalisms)
     has_ultrasoft = _QePseudopotentialFormalism.ultrasoft in observed

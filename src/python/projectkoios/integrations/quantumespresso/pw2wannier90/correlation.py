@@ -40,7 +40,7 @@ _BOHR_TO_ANGSTROM = 0.529177210903
 class QeWannier90ProviderCorrelationValidator:
     """Correlate parsed records after their manifest bytes are authenticated.
 
-    NNKP establishes interface lattice, k-point, projection, exclusion, and
+    NNKP establishes interface lattice, k-point, trial-orbital, exclusion, and
     neighbor semantics only. It is deliberately not consulted for FFT/G-index
     mapping or UNK normalization.
     """

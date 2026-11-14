@@ -20,7 +20,7 @@ package discovery.
 The VASP integration provides native INCAR, KPOINTS, POSCAR, and OUTCAR
 representations plus projections to calculator-neutral simulation contracts. It
 does not select pseudopotentials, authorize calculator execution, claim that
-projected inputs are runnable, or establish numerical or scientific validation.
+prepared inputs are runnable, or establish numerical or scientific validation.
 The neutral band contracts include the explicitly classified standard primitive
 cells, special reciprocal points, and path topologies of Setyawan and Curtarolo
 [3]. They do not infer space groups or authorize calculator execution. Reusable
@@ -85,7 +85,7 @@ is ignored by Git, and replace the placeholders with machine-local absolute
 paths. No production parser or tool automatically consumes this file; see the
 [deployment-template contract](docs/local-execution.md).
 
-`PseudopotentialLibrary` resolves a complete `PseudopotentialFile` requirement
+`PseudopotentialLibrary` resolves a complete `DftPwPseudopotential` declaration
 beneath the configured root by exact basename, byte size, and SHA-256. It does
 not select a pseudopotential by element or silently substitute another
 same-named file. Scientific selection remains explicit in the simulation

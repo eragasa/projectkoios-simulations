@@ -18,11 +18,7 @@ from projectkoios.simulations.dft.electronic import (
     DftSpinTreatment,
     PwDftElectronicConvergencePolicy,
 )
-from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
-)
+from projectkoios.simulations.dft.pseudopotential import DftPwPseudopotential
 from projectkoios.simulations.dft.pw.relaxation.base import (
     PwDftCellRelaxationMode,
     PwDftRelaxationConvergencePolicy,
@@ -435,68 +431,12 @@ def _decode_electronic_convergence(
     )
 
 
-def _encode_pseudopotential(value: PseudopotentialFile) -> dict[str, Any]:
-    pseudopotential = value.pseudopotential
-    return {
-        "artifact_format": value.artifact_format.value,
-        "byte_size": value.byte_size,
-        "filename": value.filename,
-        "artifact_format_version": value.artifact_format_version,
-        "pseudopotential": {
-            "exchange_correlation": pseudopotential.exchange_correlation,
-            "formalism": pseudopotential.formalism,
-            "relativistic_treatment": pseudopotential.relativistic_treatment,
-            "symbol": pseudopotential.symbol,
-            "valence_electrons": pseudopotential.valence_electrons,
-        },
-        "sha256": value.sha256,
-        "symbol": value.symbol,
-    }
+def _encode_pseudopotential(value: DftPwPseudopotential) -> dict[str, Any]:
+    return dict(value.to_dict())
 
 
-def _decode_pseudopotential(raw: dict[str, Any]) -> PseudopotentialFile:
-    _keys(
-        raw,
-        {
-            "artifact_format",
-            "byte_size",
-            "filename",
-            "artifact_format_version",
-            "pseudopotential",
-            "sha256",
-            "symbol",
-        },
-    )
-    pseudo = _object(raw["pseudopotential"])
-    _keys(
-        pseudo,
-        {
-            "exchange_correlation",
-            "formalism",
-            "relativistic_treatment",
-            "symbol",
-            "valence_electrons",
-        },
-    )
-    result = PseudopotentialFile(
-        filename=_string(raw["filename"]),
-        byte_size=_int(raw["byte_size"]),
-        sha256=_string(raw["sha256"]),
-        artifact_format=PseudopotentialArtifactFormat(_string(raw["artifact_format"])),
-        artifact_format_version=_optional_string(raw["artifact_format_version"]),
-        pseudopotential=Pseudopotential(
-            symbol=_string(pseudo["symbol"]),
-            exchange_correlation=_string(pseudo["exchange_correlation"]),
-            formalism=_string(pseudo["formalism"]),
-            relativistic_treatment=_string(pseudo["relativistic_treatment"]),
-            valence_electrons=_int(pseudo["valence_electrons"]),
-        ),
-    )
-    # Retain the convenient top-level symbol but reject documents in which it
-    # disagrees with the scientific pseudopotential payload.
-    if result.symbol != _string(raw["symbol"]):
-        raise ValueError("pseudopotential symbols must agree")
-    return result
+def _decode_pseudopotential(raw: dict[str, Any]) -> DftPwPseudopotential:
+    return DftPwPseudopotential.from_dict(raw)
 
 
 def _encode_structure_record(value: StructureRecord) -> dict[str, Any]:

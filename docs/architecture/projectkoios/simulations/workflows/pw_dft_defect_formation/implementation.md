@@ -29,10 +29,10 @@ capabilities:
 
 - exact structure, pseudopotential, simulation-library, and calculator-input
   records;
-- QE SCF projection, one-simulation execution, output normalization, and the
+- QE SCF input preparation, one-simulation execution, output normalization, and the
   authoritative single-SCF CPN lifecycle;
 - calculator-neutral SCF recipes and energy-only convergence assessment;
-- QE fixed-cell and variable-cell relaxation projection, execution, parsing,
+- QE fixed-cell and variable-cell relaxation preparation, execution, parsing,
   stress normalization, and result contracts;
 - immutable simulation-evidence record types and pure relaxed-structure
   publication;
@@ -44,7 +44,7 @@ capabilities:
 
 These units are not yet a production chain. In particular, no production
 assembler creates a `SimulationEvidenceRecord` from one execution, the
-relaxation workflow stops at a non-authorizing projection handoff, and the
+relaxation workflow stops at a non-authorizing preparation handoff, and the
 planned defect workflow package is absent.
 
 ## Remaining workflow and task inventory
@@ -60,7 +60,7 @@ Implementation proceeds in dependency order:
    force and stress observations and numerical criteria alongside energy;
 4. separate "numerical criterion satisfied" from scientific acceptance, then
    compose a parent convergence workflow from single-SCF child occurrences;
-5. complete the relaxation action/event lifecycle from projection through
+5. complete the relaxation action/event lifecycle from preparation through
    external execution, normalization, evidence, and terminal outcome;
 6. compose elemental-reference convergence, relaxation, final-SCF, evidence,
    relaxed-structure publication, and chemical-potential derivation for Si, B,

@@ -1,4 +1,4 @@
-"""Common calculator-projection runner for silicon single-SCF campaigns."""
+"""Common calculator-input preparation runner for silicon SCF campaigns."""
 
 from __future__ import annotations
 
@@ -7,11 +7,22 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from projectkoios.integrations.quantumespresso.pw.scf import (
-    projection as qe_projection,
+    preparation as qe_preparation,
 )
-from projectkoios.integrations.vasp.pw_dft_scf.projection import (
-    VASP_SCF_INTEGRATION_ID,
-    VaspScfInputProjector,
+from projectkoios.integrations.quantumespresso.pw.scf.convergence.workflow import (
+    QePwScfConvergenceWorkflow,
+)
+from projectkoios.integrations.quantumespresso.pw.scf.workflow.configuration import (
+    QePwScfWorkflowConfiguration,
+)
+from projectkoios.integrations.vasp.pw_dft_scf.convergence.workflow import (
+    VaspPwScfConvergenceWorkflow,
+)
+from projectkoios.integrations.vasp.pw_dft_scf.preparation import (
+    VaspScfInputPreparer,
+)
+from projectkoios.integrations.vasp.pw_dft_scf.workflow.configuration import (
+    VaspPwScfWorkflowConfiguration,
 )
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from tools.pw_dft_scf.environment import (
@@ -20,8 +31,8 @@ from tools.pw_dft_scf.environment import (
 
 
 @dataclass(frozen=True, slots=True)
-class InputProjectionRunner:
-    """Render one configured campaign through a source-controlled integration."""
+class CalculatorInputPreparationRunner:
+    """Prepare one campaign through a source-controlled integration."""
 
     environment: WorkflowRunnerEnvironment
 
@@ -29,27 +40,27 @@ class InputProjectionRunner:
         """Write deterministic calculator inputs and return their paths."""
         loaded = self.environment.loader.load(campaign_path)
         request = loaded.campaign.recipe.base_request
-        integration_id = loaded.campaign.integration_id
-        if integration_id == qe_projection.QE_SCF_INTEGRATION_ID:
-            prepared_input = qe_projection.QeScfInputProjector(
-                configuration=self.environment.loader.qe_projection_configuration(
-                    loaded.projection_profile_id
-                )
-            ).project(request, loaded.structure)
-        elif integration_id == VASP_SCF_INTEGRATION_ID:
-            prepared_input = VaspScfInputProjector(
-                configuration=(
-                    self.environment.loader.vasp_projection_configuration(
-                        loaded.projection_profile_id
-                    )
-                )
-            ).project(request, loaded.structure)
+        workflow = loaded.workflow
+        if (
+            type(workflow) is QePwScfWorkflowConfiguration
+            or type(workflow) is QePwScfConvergenceWorkflow
+        ):
+            prepared_input = qe_preparation.QeScfInputPreparer(
+                configuration=self.environment.configuration.qe_configuration
+            ).prepare(request, loaded.structure)
+        elif (
+            type(workflow) is VaspPwScfWorkflowConfiguration
+            or type(workflow) is VaspPwScfConvergenceWorkflow
+        ):
+            prepared_input = VaspScfInputPreparer(
+                configuration=self.environment.configuration.vasp_configuration
+            ).prepare(request, loaded.structure)
         else:
-            raise ValueError(f"unsupported integration: {integration_id.value}")
+            raise TypeError("unsupported provider workflow configuration")
         return self._write_prepared_input(prepared_input, output_directory)
 
-    @staticmethod
     def _write_prepared_input(
+        self,
         prepared_input: CalculatorInputRecord,
         output_directory: Path,
     ) -> tuple[Path, ...]:
@@ -69,8 +80,8 @@ class InputProjectionRunner:
 
 
 @dataclass(frozen=True, slots=True)
-class InputProjectionRunnerCommand:
-    """Parse command-line paths and invoke `InputProjectionRunner`."""
+class CalculatorInputPreparationRunnerCommand:
+    """Parse paths and invoke `CalculatorInputPreparationRunner`."""
 
     def run(self) -> int:
         """Render one campaign selected entirely by reviewed configuration."""
@@ -82,7 +93,7 @@ class InputProjectionRunnerCommand:
         parser.add_argument("--output", required=True, type=Path)
         arguments = parser.parse_args()
         environment = WorkflowRunnerEnvironment.load(arguments.runner_config.resolve())
-        paths = InputProjectionRunner(environment=environment).render(
+        paths = CalculatorInputPreparationRunner(environment=environment).render(
             campaign_path=arguments.campaign.resolve(),
             output_directory=arguments.output.resolve(),
         )
@@ -92,4 +103,4 @@ class InputProjectionRunnerCommand:
 
 
 if __name__ == "__main__":
-    raise SystemExit(InputProjectionRunnerCommand().run())
+    raise SystemExit(CalculatorInputPreparationRunnerCommand().run())

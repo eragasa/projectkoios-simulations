@@ -37,20 +37,8 @@ class PwDftKPointSamplingPolicy:
             raise TypeError("sampling-reduction selections must be booleans")
 
 
-class CalculationType(StrEnum):
-    """Enumerate calculator-neutral plane-wave calculation modes."""
-
-    scf = "scf"
-    nscf = "nscf"
-    bands = "bands"
-    relax = "relax"
-    md = "md"
-    vc_relax = "vc-relax"
-    vc_md = "vc-md"
-
-
 class AlignmentKind(StrEnum):
-    """Classify the fidelity of one calculator projection."""
+    """Classify the fidelity of one calculator-specific mapping."""
 
     exact = "exact"
     unit_convertible = "unit-convertible"
@@ -62,7 +50,6 @@ class AlignmentKind(StrEnum):
 class PwDftTag(StrEnum):
     """Name calculator-neutral plane-wave DFT settings."""
 
-    calculation_type = "calculation-type"
     wavefunction_cutoff = "wavefunction-cutoff"
     scf_tolerance = "scf-tolerance"
     occupation_method = "occupation-method"
@@ -75,7 +62,7 @@ class PwDftTag(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class TagAlignment:
-    """Record QE and VASP projections for one calculator-neutral setting."""
+    """Record QE and VASP mappings for one calculator-neutral setting."""
 
     tag: PwDftTag
     qe_fields: tuple[str, ...]
@@ -107,36 +94,7 @@ class TagAlignment:
             raise ValueError("qualification must be nonempty and stripped")
 
 
-@dataclass(frozen=True, slots=True)
-class PwDftSettings:
-    """Hold calculator-neutral settings selected once for later projection."""
-
-    calculation_type: CalculationType
-
-    def __post_init__(self) -> None:
-        if type(self.calculation_type) is not CalculationType:
-            raise TypeError("calculation_type must be a CalculationType")
-
-
 PW_DFT_TAG_ALIGNMENT_REGISTRY = (
-    TagAlignment(
-        tag=PwDftTag.calculation_type,
-        qe_fields=("&CONTROL.calculation",),
-        vasp_fields=(
-            "INCAR.IBRION",
-            "INCAR.NSW",
-            "INCAR.ISIF",
-            "INCAR.ICHARG",
-            "KPOINTS",
-            "run-state",
-        ),
-        qe_alignment=AlignmentKind.exact,
-        vasp_alignment=AlignmentKind.conditional,
-        qualification=(
-            "VASP run type is determined by multiple tags, KPOINTS, and prior-run "
-            "artifacts rather than one INCAR tag."
-        ),
-    ),
     TagAlignment(
         tag=PwDftTag.wavefunction_cutoff,
         qe_fields=("&SYSTEM.ecutwfc",),
@@ -213,8 +171,8 @@ PW_DFT_TAG_ALIGNMENT_REGISTRY = (
         qe_alignment=AlignmentKind.unit_convertible,
         vasp_alignment=AlignmentKind.unit_convertible,
         qualification=(
-            "Both projections share one UnitCell, but coordinate and lattice units "
-            "must be rendered explicitly."
+            "Both calculator representations share one UnitCell, but coordinate "
+            "and lattice units must be rendered explicitly."
         ),
     ),
     TagAlignment(

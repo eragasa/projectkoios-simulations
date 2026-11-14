@@ -15,20 +15,20 @@ class PwDftRelaxationWorkflowDefinition:
 
 
 def pw_dft_relaxation_workflow_definition() -> PwDftRelaxationWorkflowDefinition:
-    """Return the fixed projection and external-authority handoff lifecycle."""
+    """Return the fixed preparation and external-authority handoff lifecycle."""
     return PwDftRelaxationWorkflowDefinition(
         name="pw_dft_relaxation",
         places=(
             "campaign",
-            "projection_action",
-            "input_projected",
+            "preparation_action",
+            "input_prepared",
             "external_authority_required",
             "terminal_outcome",
         ),
         transitions=(
-            "start_projection",
-            "accept_projection",
-            "reject_projection",
+            "start_preparation",
+            "accept_prepared_input",
+            "reject_preparation",
             "record_external_handoff",
         ),
     )

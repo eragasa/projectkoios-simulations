@@ -1,19 +1,14 @@
-"""Stable identities for calculator integrations selected by simulations."""
+"""Closed identities for source-controlled calculator integrations."""
 
-from __future__ import annotations
-
-import re
-from dataclasses import dataclass
-
-_IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+from projectkoios.simulations.typing import StrWireEnum
 
 
-@dataclass(frozen=True, slots=True)
-class CalculatorIntegrationId:
-    """Select one source-controlled calculator integration by stable identity."""
+class CalculatorIntegrationEnum(StrWireEnum):
+    """Select one reviewed calculator integration."""
 
-    value: str
+    QUANTUM_ESPRESSO = "quantum-espresso"
+    VASP = "vasp"
+    ABINIT = "abinit"
 
-    def __post_init__(self) -> None:
-        if type(self.value) is not str or not _IDENTIFIER.fullmatch(self.value):
-            raise ValueError("integration identifier must be a lowercase slug")
+
+__all__ = ("CalculatorIntegrationEnum",)

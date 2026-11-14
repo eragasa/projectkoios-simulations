@@ -4,5 +4,5 @@ Distinguish usable integrations from described future integrations.
 
 ## Members
 
-- `INPUT_PROJECTION_IMPLEMENTED`
+- `INPUT_PREPARATION_IMPLEMENTED`
 - `DESCRIBED_NOT_IMPLEMENTED`

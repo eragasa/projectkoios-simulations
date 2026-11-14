@@ -1,14 +1,13 @@
 from __future__ import annotations
 
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.electronic import (
     DftOccupationMethod,
     DftOccupationPolicy,
     PwDftElectronicConvergencePolicy,
 )
 from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
+    DftPwPseudopotential,
 )
 from projectkoios.simulations.dft.pw.scf.request import PwDftScfRequest
 from projectkoios.simulations.dft.pw.scf.specification import PwDftScfSpecification
@@ -30,16 +29,13 @@ def silicon_scf_request() -> PwDftScfRequest:
                 structure=structure.record,
                 exchange_correlation=pbe_exchange_correlation(),
                 pseudopotentials=(
-                    PseudopotentialFile(
-                        pseudopotential=Pseudopotential(
-                            symbol="Si",
-                            exchange_correlation="PBE",
-                            formalism="USPP",
-                            relativistic_treatment="scalar-relativistic",
-                            valence_electrons=4,
-                        ),
-                        artifact_format=PseudopotentialArtifactFormat.UPF,
-                        artifact_format_version="2.0.1",
+                    DftPwPseudopotential(
+                        symbol="Si",
+                        exchange_correlation="PBE",
+                        formalism="USPP",
+                        relativistic_treatment="scalar-relativistic",
+                        valence_electrons=4,
+                        calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
                         filename="Si.pbe-n-rrkjus_psl.1.0.0.UPF",
                         sha256="1" * 64,
                         byte_size=100,

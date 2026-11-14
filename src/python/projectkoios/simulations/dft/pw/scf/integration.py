@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.dft.pw.scf.base import PwDftScfObservation
 from projectkoios.simulations.dft.pw.scf.request import PwDftScfRequest
@@ -13,18 +13,18 @@ from projectkoios.simulations.structure import StructureResolution
 
 
 class PwDftScfIntegration(ABC):
-    """Project and analyze one calculator backend without owning workflow state."""
+    """Prepare and analyze one calculator integration without workflow state."""
 
     __slots__ = ()
 
     @property
     @abstractmethod
-    def integration_id(self) -> CalculatorIntegrationId:
-        """Return the stable source-controlled backend identity."""
+    def integration_id(self) -> CalculatorIntegrationEnum:
+        """Return the reviewed calculator-integration selection."""
         raise NotImplementedError
 
     @abstractmethod
-    def project(
+    def prepare(
         self,
         request: PwDftScfRequest,
         structure: StructureResolution,
@@ -53,9 +53,9 @@ class PwDftScfIntegrationRegistry:
         if len(identities) != len(set(identities)):
             raise ValueError("integration identities must be unique")
 
-    def resolve(self, integration_id: CalculatorIntegrationId) -> PwDftScfIntegration:
+    def resolve(self, integration_id: CalculatorIntegrationEnum) -> PwDftScfIntegration:
         """Return one installed integration or reject the unknown identifier."""
         for integration in self.integrations:
             if integration.integration_id == integration_id:
                 return integration
-        raise KeyError(f"unknown SCF integration: {integration_id.value}")
+        raise KeyError(f"unknown SCF integration: {integration_id.to_wire()}")

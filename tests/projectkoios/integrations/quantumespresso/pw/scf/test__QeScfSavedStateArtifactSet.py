@@ -10,15 +10,15 @@ from unittest import mock
 import pytest
 
 from projectkoios.integrations.quantumespresso.pw.scf.saved_state_artifact_set import (
+    QeScfSavedStateArtifactSetAssembler,
+    QeScfSavedStateArtifactSetAssemblyRequest,
+    QeScfSavedStateArtifactSetAssemblyResult,
     QeScfSavedStateArtifactSetCanonicalCodec,
     QeScfSavedStateArtifactSetDecodingRequest,
     QeScfSavedStateArtifactSetEncodingRequest,
     QeScfSavedStateArtifactSetIdentity,
     QeScfSavedStateArtifactSetIdentityDerivationRequest,
     QeScfSavedStateArtifactSetIdentityDeriver,
-    QeScfSavedStateArtifactSetProjectionRequest,
-    QeScfSavedStateArtifactSetProjectionResult,
-    QeScfSavedStateArtifactSetProjector,
     QeScfSavedStateArtifactSetRecord,
     QeScfSavedStateManifestArtifactIdentity,
     QeScfSavedStateRetainedArtifact,
@@ -41,27 +41,27 @@ _SHA_D = "d" * 64
 _MAX_SAVED_STATE_BYTES = 64 * 1024 * 1024 * 1024
 
 
-def test_projects_owner_record_identity_and_exact_candidate_fragment() -> None:
+def test_assembles_owner_record_identity_and_exact_candidate_fragment() -> None:
     request = _request()
 
     with (
         mock.patch.object(
             Path,
             "read_bytes",
-            side_effect=AssertionError("projector must not read files"),
+            side_effect=AssertionError("assembler must not read files"),
         ),
         mock.patch.object(
             Path,
             "open",
-            side_effect=AssertionError("projector must not open files"),
+            side_effect=AssertionError("assembler must not open files"),
         ),
         mock.patch.object(
             subprocess,
             "Popen",
-            side_effect=AssertionError("projector must not start processes"),
+            side_effect=AssertionError("assembler must not start processes"),
         ),
     ):
-        result = QeScfSavedStateArtifactSetProjector().action(request=request)
+        result = QeScfSavedStateArtifactSetAssembler(request=request).assemble()
 
     artifact_set = result.artifact_set
     candidate = result.candidate_saved_state
@@ -105,7 +105,7 @@ def test_projects_owner_record_identity_and_exact_candidate_fragment() -> None:
 
 
 def test_logical_identity_excludes_retention_and_verification_metadata() -> None:
-    first = QeScfSavedStateArtifactSetProjector().action(request=_request())
+    first = QeScfSavedStateArtifactSetAssembler(request=_request()).assemble()
     request = _request()
     changed_artifacts = tuple(
         replace(
@@ -116,7 +116,7 @@ def test_logical_identity_excludes_retention_and_verification_metadata() -> None
         )
         for index, artifact in enumerate(request.retained_artifacts)
     )
-    changed = QeScfSavedStateArtifactSetProjector().action(
+    changed = QeScfSavedStateArtifactSetAssembler(
         request=replace(
             request,
             manifest_reference=QeScfSavedStateRetentionReference(
@@ -132,7 +132,7 @@ def test_logical_identity_excludes_retention_and_verification_metadata() -> None
                 )
             ),
         )
-    )
+    ).assemble()
 
     assert changed.artifact_set_identity == first.artifact_set_identity
     first_encoding = QeScfSavedStateArtifactSetCanonicalCodec().encode(
@@ -145,17 +145,17 @@ def test_logical_identity_excludes_retention_and_verification_metadata() -> None
 
 
 def test_logical_identity_changes_with_saved_state_semantics() -> None:
-    first = QeScfSavedStateArtifactSetProjector().action(request=_request())
-    changed = QeScfSavedStateArtifactSetProjector().action(
+    first = QeScfSavedStateArtifactSetAssembler(request=_request()).assemble()
+    changed = QeScfSavedStateArtifactSetAssembler(
         request=_request(_manifest(wavefunction_byte_size=4))
-    )
+    ).assemble()
 
     assert changed.artifact_set_identity != first.artifact_set_identity
 
 
 def test_canonical_codec_round_trips_exact_owner_record() -> None:
     artifact_set = (
-        QeScfSavedStateArtifactSetProjector().action(request=_request()).artifact_set
+        QeScfSavedStateArtifactSetAssembler(request=_request()).assemble().artifact_set
     )
     codec = QeScfSavedStateArtifactSetCanonicalCodec()
 
@@ -178,17 +178,17 @@ def test_record_rejects_manifest_reference_aliasing_different_member_bytes() -> 
     request = _request()
 
     with pytest.raises(ValueError, match="must not identify different bytes"):
-        QeScfSavedStateArtifactSetProjector().action(
+        QeScfSavedStateArtifactSetAssembler(
             request=replace(
                 request,
                 manifest_reference=request.retained_artifacts[0].payload_reference,
             )
-        )
+        ).assemble()
 
 
 def test_record_and_decoder_require_pseudopotential_artifacts() -> None:
     artifact_set = (
-        QeScfSavedStateArtifactSetProjector().action(request=_request()).artifact_set
+        QeScfSavedStateArtifactSetAssembler(request=_request()).assemble().artifact_set
     )
     without_pseudopotential = tuple(
         artifact
@@ -223,7 +223,7 @@ def test_record_and_decoder_require_pseudopotential_artifacts() -> None:
 
 def test_canonical_codec_rejects_noncanonical_and_duplicate_key_payloads() -> None:
     artifact_set = (
-        QeScfSavedStateArtifactSetProjector().action(request=_request()).artifact_set
+        QeScfSavedStateArtifactSetAssembler(request=_request()).assemble().artifact_set
     )
     codec = QeScfSavedStateArtifactSetCanonicalCodec()
     payload = codec.encode(
@@ -258,7 +258,7 @@ def test_canonical_codec_rejects_closed_shape_mutations(
     match: str,
 ) -> None:
     artifact_set = (
-        QeScfSavedStateArtifactSetProjector().action(request=_request()).artifact_set
+        QeScfSavedStateArtifactSetAssembler(request=_request()).assemble().artifact_set
     )
     codec = QeScfSavedStateArtifactSetCanonicalCodec()
     payload = codec.encode(
@@ -313,14 +313,14 @@ def test_record_rejects_unbounded_or_non_utf8_relative_paths() -> None:
         replace(artifact, relative_path="si.save/\ud800")
 
 
-def test_projection_rejects_unbounded_manifest_before_comparison() -> None:
+def test_assembly_request_rejects_unbounded_manifest_before_comparison() -> None:
     request = _request()
 
     with pytest.raises(ValueError, match="1..16777216 bytes"):
         replace(request, manifest_payload=b"x" * (16 * 1024 * 1024 + 1))
 
 
-def test_projection_preflights_typed_manifest_before_canonical_encoding() -> None:
+def test_assembly_preflights_typed_manifest_before_canonical_encoding() -> None:
     request = _request()
     oversized_manifest = replace(
         request.manifest,
@@ -333,7 +333,7 @@ def test_projection_preflights_typed_manifest_before_canonical_encoding() -> Non
 
 def test_public_operation_results_reject_mismatched_reconstruction() -> None:
     artifact_set = (
-        QeScfSavedStateArtifactSetProjector().action(request=_request()).artifact_set
+        QeScfSavedStateArtifactSetAssembler(request=_request()).assemble().artifact_set
     )
     codec = QeScfSavedStateArtifactSetCanonicalCodec()
     encoded = codec.encode(
@@ -403,7 +403,7 @@ def test_direct_result_reconstruction_requires_a_validated_request() -> None:
     artifacts[0] = replace(artifacts[0], sha256="0" * 64)
 
     with pytest.raises(ValueError, match="ordered manifest artifacts"):
-        QeScfSavedStateArtifactSetProjectionRequest(
+        QeScfSavedStateArtifactSetAssemblyRequest(
             manifest=request.manifest,
             manifest_payload=request.manifest_payload,
             manifest_reference=request.manifest_reference,
@@ -454,9 +454,9 @@ def test_allows_qualified_non_file_retention_references(identity: str) -> None:
         payload_reference=QeScfSavedStateRetentionReference(identity),
     )
 
-    result = QeScfSavedStateArtifactSetProjector().action(
+    result = QeScfSavedStateArtifactSetAssembler(
         request=replace(request, retained_artifacts=tuple(artifacts))
-    )
+    ).assemble()
 
     assert result.artifact_set.retained_artifacts[0].payload_reference.value == identity
 
@@ -470,9 +470,9 @@ def test_rejects_one_retention_reference_bound_to_different_bytes() -> None:
     )
 
     with pytest.raises(ValueError, match="must not identify different bytes"):
-        QeScfSavedStateArtifactSetProjector().action(
+        QeScfSavedStateArtifactSetAssembler(
             request=replace(request, retained_artifacts=tuple(artifacts))
-        )
+        ).assemble()
 
 
 def test_allows_content_addressed_deduplication_of_identical_bytes() -> None:
@@ -499,9 +499,9 @@ def test_allows_content_addressed_deduplication_of_identical_bytes() -> None:
         payload_reference=artifacts[-2].payload_reference,
     )
 
-    result = QeScfSavedStateArtifactSetProjector().action(
+    result = QeScfSavedStateArtifactSetAssembler(
         request=replace(request, retained_artifacts=tuple(artifacts))
-    )
+    ).assemble()
 
     assert result.artifact_set.artifact_count == 6
 
@@ -538,9 +538,9 @@ def test_rejects_more_than_64_gib_declared_saved_state_bytes() -> None:
         _request(_manifest(wavefunction_byte_size=_MAX_SAVED_STATE_BYTES))
 
 
-def test_projection_result_rejects_request_candidate_or_identity_mutation() -> None:
+def test_assembly_result_rejects_request_candidate_or_identity_mutation() -> None:
     request = _request()
-    result = QeScfSavedStateArtifactSetProjector().action(request=request)
+    result = QeScfSavedStateArtifactSetAssembler(request=request).assemble()
     changed_request = replace(
         request,
         source_verification_evidence_identity=(
@@ -549,14 +549,14 @@ def test_projection_result_rejects_request_candidate_or_identity_mutation() -> N
     )
 
     with pytest.raises(ValueError, match="exact request"):
-        QeScfSavedStateArtifactSetProjectionResult(
+        QeScfSavedStateArtifactSetAssemblyResult(
             request=changed_request,
             artifact_set=result.artifact_set,
             artifact_set_identity=result.artifact_set_identity,
             candidate_saved_state=result.candidate_saved_state,
         )
     with pytest.raises(ValueError, match="does not describe"):
-        QeScfSavedStateArtifactSetProjectionResult(
+        QeScfSavedStateArtifactSetAssemblyResult(
             request=request,
             artifact_set=result.artifact_set,
             artifact_set_identity=result.artifact_set_identity,
@@ -566,7 +566,7 @@ def test_projection_result_rejects_request_candidate_or_identity_mutation() -> N
             ),
         )
     with pytest.raises(ValueError, match="differs from the artifact set"):
-        QeScfSavedStateArtifactSetProjectionResult(
+        QeScfSavedStateArtifactSetAssemblyResult(
             request=request,
             artifact_set=result.artifact_set,
             artifact_set_identity=QeScfSavedStateArtifactSetIdentity(
@@ -578,7 +578,7 @@ def test_projection_result_rejects_request_candidate_or_identity_mutation() -> N
 
 def _request(
     manifest: QeSavedStateManifest | None = None,
-) -> QeScfSavedStateArtifactSetProjectionRequest:
+) -> QeScfSavedStateArtifactSetAssemblyRequest:
     exact_manifest = manifest or _manifest()
     manifest_payload = QeSavedStateManifestJsonCodec().dumps(exact_manifest)
     retained_artifacts = tuple(
@@ -593,7 +593,7 @@ def _request(
         )
         for index, artifact in enumerate(exact_manifest.artifacts)
     )
-    return QeScfSavedStateArtifactSetProjectionRequest(
+    return QeScfSavedStateArtifactSetAssemblyRequest(
         manifest=exact_manifest,
         manifest_payload=manifest_payload,
         manifest_reference=QeScfSavedStateRetentionReference(
@@ -723,7 +723,7 @@ def _pseudopotential_manifest(
 
 
 def test_record_is_public_data_object_and_codec_payload_is_path_free() -> None:
-    result = QeScfSavedStateArtifactSetProjector().action(request=_request())
+    result = QeScfSavedStateArtifactSetAssembler(request=_request()).assemble()
     encoded = QeScfSavedStateArtifactSetCanonicalCodec().encode(
         QeScfSavedStateArtifactSetEncodingRequest(artifact_set=result.artifact_set)
     )

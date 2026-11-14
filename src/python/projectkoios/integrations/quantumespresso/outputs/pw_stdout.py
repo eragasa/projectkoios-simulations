@@ -256,20 +256,16 @@ class QePwStdoutFileResult(QeOutputFileResult[QePwStdoutFile]):
 class QePwStdoutFileParser(QeOutputFileParser[QePwStdoutFile]):
     """Parse one bounded captured ``pw.x`` standard-output file."""
 
-    def parse(
-        self,
-        payload: bytes,
-        *,
-        output_file: QePwStdoutFile,
-    ) -> QePwStdoutFileResult:
-        """Return the last represented scalar value for repeated observations."""
-        if type(payload) is not bytes:
-            raise TypeError("pw.x stdout payload must be bytes")
-        if len(payload) > _MAX_OUTPUT_BYTES:
+    def __post_init__(self) -> None:
+        super(QePwStdoutFileParser, self).__post_init__()
+        if len(self.payload) > _MAX_OUTPUT_BYTES:
             raise QuantumEspressoOutputFileError("pw.x stdout exceeds the byte limit")
-        if type(output_file) is not QePwStdoutFile:
+        if type(self.output_file) is not QePwStdoutFile:
             raise TypeError("output_file must be a QePwStdoutFile")
-        text = payload.decode("utf-8")
+
+    def parse(self) -> QePwStdoutFileResult:
+        """Return the last represented scalar value for repeated observations."""
+        text = self.payload.decode("utf-8")
         program_version: str | None = None
         total_energy: float | None = None
         total_magnetization: float | None = None
@@ -425,7 +421,7 @@ class QePwStdoutFileParser(QeOutputFileParser[QePwStdoutFile]):
         )
         lowered = text.casefold()
         return QePwStdoutFileResult(
-            output_file=output_file,
+            output_file=self.output_file,
             program_version=program_version,
             job_completed="job done." in lowered,
             scf_converged="convergence has been achieved" in lowered,

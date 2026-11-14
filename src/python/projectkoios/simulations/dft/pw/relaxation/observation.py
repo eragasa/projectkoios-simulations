@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from projectkoios.physkit.mechanics.stress import StressTensor
 from projectkoios.physkit.periodic.unit_cell import UnitCell
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
@@ -17,14 +17,14 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 class PwDftRelaxationNativeArtifact:
     """Identify one retained native artifact supporting an observation."""
 
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     artifact_id: str
     sha256: str
     byte_size: int
 
     def __post_init__(self) -> None:
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be CalculatorIntegrationEnum")
         if (
             type(self.artifact_id) is not str
             or not self.artifact_id

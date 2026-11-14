@@ -1,5 +1,6 @@
 # `relax.configuration`
 
-`QeRelaxProjectionConfiguration` is an explicit compatibility alias of the
-common `QeRelaxationInputConfiguration`: fixed-cell relaxation adds no native
-configuration fields and therefore does not introduce a nominal subclass.
+`QePwRelaxConfiguration` extends `QePwConfiguration` with the explicit QE ion
+dynamics required for fixed- or variable-cell relaxation assembly. It is not a
+compatibility alias and it does not contain occurrence identity or execution
+authority.

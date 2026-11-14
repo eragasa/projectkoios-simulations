@@ -10,7 +10,7 @@ runnable tutorials.
 |---|---|---|
 | [`authenticate_qe_wannier90_provider.py`](authenticate_qe_wannier90_provider.py) | Authenticate and correlate caller-supplied retained QE and Wannier90 artifacts. | Never |
 | [`parse_wannier90_native_artifacts.py`](parse_wannier90_native_artifacts.py) | Parse a caller-supplied directory of native Wannier90 artifacts. | Never |
-| [`workflows/pw_dft_relaxation/qe_projection.py`](workflows/pw_dft_relaxation/qe_projection.py) | Project calculator-neutral relaxation intent into QE-native input. | Never |
+| [`workflows/pw_dft_relaxation/qe_preparation.py`](workflows/pw_dft_relaxation/qe_preparation.py) | Prepare QE-native input from calculator-neutral relaxation intent. | Never |
 | [`workflows/pw_dft_scf/replay_normalized_evidence.py`](workflows/pw_dft_scf/replay_normalized_evidence.py) | Replay normalized SCF evidence through workflow policies. | Never |
 
 ## Exact scientific libraries
@@ -27,7 +27,7 @@ simulation-domain composition:
 - `pw_dft_scf/campaigns/`: four QE and four VASP campaign declarations;
 - `pw_dft_scf/comparisons/`: four cross-provider comparison declarations;
 - `pw_dft_scf/structures/`: maintained silicon structure documents; and
-- `pw_dft_relaxation/`: a small relaxation projection demonstration.
+- `pw_dft_relaxation/`: a small relaxation input-preparation demonstration.
 
 These files describe workflow intent. They do not grant calculator authority.
 

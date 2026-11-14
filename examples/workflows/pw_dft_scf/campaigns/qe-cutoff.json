@@ -1,0 +1,35 @@
+{
+  "calculator": "quantum-espresso",
+  "workflow": {
+    "convergence": {
+      "campaign_id": "silicon-encut-qe",
+      "kind": "encut",
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "wavefunction_cutoffs_ev": [
+        300.0,
+        350.0,
+        400.0
+      ]
+    },
+    "runtime": {
+      "maximum_internal_firings": 1000
+    },
+    "schema_version": 1,
+    "simulation": {
+      "byte_size": 1838,
+      "representation": "pw-dft-scf",
+      "schema_version": 1,
+      "sha256": "31a17eda8928ba26a73aa4b80bb2179a8e1493f5d035048547303bb1236a182f",
+      "simulation_id": "Si.PrimitiveUnitCell.QE.SCF.ConvergenceBase"
+    }
+  }
+}

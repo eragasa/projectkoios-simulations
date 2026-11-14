@@ -72,7 +72,7 @@ class VaspLineModeKpoints:
 
     @property
     def path(self) -> BandPath:
-        """Return the path bound to the projected simulation."""
+        """Return the path bound to the prepared simulation."""
         return self.calculation.path
 
 

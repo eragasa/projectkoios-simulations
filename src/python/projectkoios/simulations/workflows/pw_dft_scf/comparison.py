@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Self
 
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfObject,
     PwDftScfResult,
 )
+from projectkoios.simulations.serialization import BaseTypedRecord, SerializableValue
+from projectkoios.simulations.typing import StrWireEnum
 
 
-class PwDftScfEnergyAlignmentKind(StrEnum):
+class PwDftScfEnergyAlignmentKind(StrWireEnum):
     """Identify how one calculator-native total-energy zero is treated."""
 
     NATIVE = "native"
@@ -73,7 +77,7 @@ class PwDftScfEnergyAlignment(PwDftScfObject):
 
 
 @dataclass(frozen=True, slots=True)
-class PwDftScfEnergyAlignmentDeclaration(PwDftScfObject):
+class PwDftScfEnergyAlignmentDeclaration(PwDftScfObject, BaseTypedRecord):
     """Declare energy-zero treatment before a successful result exists."""
 
     kind: PwDftScfEnergyAlignmentKind = PwDftScfEnergyAlignmentKind.NATIVE
@@ -107,6 +111,45 @@ class PwDftScfEnergyAlignmentDeclaration(PwDftScfObject):
             reference_energy_ev_per_atom=self.reference_energy_ev_per_atom,
             reference_id=self.reference_id,
             qualification=self.qualification,
+        )
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        return {
+            "kind": self.kind.to_wire(),
+            "qualification": self.qualification,
+            "reference_energy_ev_per_atom": self.reference_energy_ev_per_atom,
+            "reference_id": self.reference_id,
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> Self:
+        if set(values) != {
+            "kind",
+            "qualification",
+            "reference_energy_ev_per_atom",
+            "reference_id",
+        }:
+            raise ValueError("energy-alignment declaration fields do not match")
+        kind = values["kind"]
+        qualification = values["qualification"]
+        reference_energy_ev_per_atom = values["reference_energy_ev_per_atom"]
+        reference_id = values["reference_id"]
+        if type(kind) is not str:
+            raise TypeError("kind must be a built-in string")
+        if qualification is not None and type(qualification) is not str:
+            raise TypeError("qualification must be a built-in string or None")
+        if type(reference_energy_ev_per_atom) is not float:
+            raise TypeError("reference_energy_ev_per_atom must be a built-in float")
+        if reference_id is not None and type(reference_id) is not str:
+            raise TypeError("reference_id must be a built-in string or None")
+        return cls(
+            kind=PwDftScfEnergyAlignmentKind.from_wire(kind),
+            reference_energy_ev_per_atom=reference_energy_ev_per_atom,
+            reference_id=reference_id,
+            qualification=qualification,
         )
 
 

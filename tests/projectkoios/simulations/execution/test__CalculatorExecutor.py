@@ -41,6 +41,18 @@ pytestmark = pytest.mark.integration
 
 
 class CalculatorExecutorTest(unittest.TestCase):
+    def test_rejects_output_filename_that_collides_with_required_input(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as temporary_directory,
+            self.assertRaisesRegex(ValueError, "differ from required input"),
+        ):
+            CalculatorExecutionRequest(
+                command=(sys.executable, "-c", "pass"),
+                working_directory=Path(temporary_directory),
+                stdout_filename="pw.in",
+                required_input_filenames=("pw.in",),
+            )
+
     def test_rejects_execution_without_explicit_authorization(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             working_directory = Path(temporary_directory)

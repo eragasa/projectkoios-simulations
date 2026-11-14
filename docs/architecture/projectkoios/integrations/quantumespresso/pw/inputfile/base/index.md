@@ -1,6 +1,6 @@
 # `base`
 
-For a `pw.x` component $C$, maintained projection is
+For a `pw.x` component $C$, maintained rendering is
 
 $$
 C \longmapsto (\mathrm{kind},\mathrm{tag},\mathrm{lines}).
@@ -17,4 +17,4 @@ $$
 
 `QePwInputFileAssembler` consumes supported components and adds canonical
 structure cards. Components without maintained semantic support are declared but
-raise `NotImplementedError` before lexical projection.
+raise `NotImplementedError` before lexical rendering.

@@ -4,7 +4,10 @@ import unittest
 
 import numpy as np
 
-from projectkoios.integrations.quantumespresso.pw.inputfile.base import (  # noqa: E501
+from projectkoios.integrations.quantumespresso.pw.calculation import (
+    QePwCalculationEnum,
+)
+from projectkoios.integrations.quantumespresso.pw.inputfile.base import (
     QePwInputFileAssembler,
 )
 from projectkoios.integrations.quantumespresso.pw.inputfile.model import (
@@ -22,15 +25,14 @@ from projectkoios.physkit.units import (
     Unitless,
     VectorQuantity,
 )
-from projectkoios.simulations.dft.pw.settings import CalculationType
 
 
 class QePwInputFileAssemblerTest(unittest.TestCase):
     def test_generates_structure_cards_from_the_shared_unit_cell(self) -> None:
         unit_cell = _unit_cell()
 
-        input_file = QePwInputFileAssembler().assemble(
-            unit_cell,
+        input_file = QePwInputFileAssembler(
+            unit_cell=unit_cell,
             groups=(
                 PwInputGroup(
                     kind="namelist",
@@ -43,7 +45,7 @@ class QePwInputFileAssemblerTest(unittest.TestCase):
                     lines=(),
                 ),
             ),
-            calculation_type=CalculationType.scf,
+            calculation=QePwCalculationEnum.SCF,
             cell_parameters_unit="angstrom",
             atomic_positions_unit="crystal",
             coordinate_precision=16,
@@ -53,7 +55,7 @@ class QePwInputFileAssemblerTest(unittest.TestCase):
                 "K_POINTS",
                 "CELL_PARAMETERS",
             ),
-        )
+        ).assemble()
 
         self.assertIs(input_file.unit_cell, unit_cell)
         cards = {
@@ -83,15 +85,15 @@ class QePwInputFileAssemblerTest(unittest.TestCase):
         )
 
     def test_writes_the_columns_of_H_as_cell_parameter_vectors(self) -> None:
-        input_file = QePwInputFileAssembler().assemble(
-            _skewed_unit_cell(),
+        input_file = QePwInputFileAssembler(
+            unit_cell=_skewed_unit_cell(),
             groups=(),
-            calculation_type=CalculationType.scf,
+            calculation=QePwCalculationEnum.SCF,
             cell_parameters_unit="angstrom",
             atomic_positions_unit="crystal",
             coordinate_precision=2,
             card_order=("CELL_PARAMETERS", "ATOMIC_POSITIONS"),
-        )
+        ).assemble()
 
         cell_parameters = next(
             group
@@ -107,10 +109,39 @@ class QePwInputFileAssemblerTest(unittest.TestCase):
             ),
         )
 
+    def test_rejects_unsupported_structure_units_during_initialization(self) -> None:
+        with self.assertRaisesRegex(ValueError, "cell_parameters_unit"):
+            QePwInputFileAssembler(
+                unit_cell=_unit_cell(),
+                groups=(),
+                calculation=QePwCalculationEnum.SCF,
+                cell_parameters_unit="nanometer",  # type: ignore[arg-type]
+                atomic_positions_unit="crystal",
+                coordinate_precision=16,
+                card_order=("CELL_PARAMETERS", "ATOMIC_POSITIONS"),
+            )
+
+    def test_rejects_duplicate_group_names_during_initialization(self) -> None:
+        duplicate = PwInputGroup(
+            kind="namelist",
+            tag="&SYSTEM",
+            lines=("ibrav = 0",),
+        )
+        with self.assertRaisesRegex(ValueError, "group names must be unique"):
+            QePwInputFileAssembler(
+                unit_cell=_unit_cell(),
+                groups=(duplicate, duplicate),
+                calculation=QePwCalculationEnum.SCF,
+                cell_parameters_unit="angstrom",
+                atomic_positions_unit="crystal",
+                coordinate_precision=16,
+                card_order=("CELL_PARAMETERS", "ATOMIC_POSITIONS"),
+            )
+
     def test_rejects_caller_supplied_structure_cards(self) -> None:
         with self.assertRaisesRegex(ValueError, "must not duplicate"):
-            QePwInputFileAssembler().assemble(
-                _unit_cell(),
+            QePwInputFileAssembler(
+                unit_cell=_unit_cell(),
                 groups=(
                     PwInputGroup(
                         kind="card",
@@ -118,7 +149,7 @@ class QePwInputFileAssemblerTest(unittest.TestCase):
                         lines=("Si 0 0 0",),
                     ),
                 ),
-                calculation_type=CalculationType.scf,
+                calculation=QePwCalculationEnum.SCF,
                 cell_parameters_unit="angstrom",
                 atomic_positions_unit="crystal",
                 coordinate_precision=16,
@@ -128,7 +159,7 @@ class QePwInputFileAssemblerTest(unittest.TestCase):
                     "K_POINTS",
                     "CELL_PARAMETERS",
                 ),
-            )
+            ).assemble()
 
 
 def _skewed_unit_cell() -> UnitCell:

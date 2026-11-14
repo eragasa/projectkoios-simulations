@@ -1,53 +1,33 @@
-"""Quantum ESPRESSO specializations of calculator-neutral pseudopotentials."""
+"""Quantum ESPRESSO plane-wave pseudopotential bindings."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Self
 
-from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
-)
-
-
-@dataclass(frozen=True, slots=True)
-class QePseudopotential(Pseudopotential):
-    """Represent metadata specific to a Quantum ESPRESSO UPF pseudopotential."""
-
-    upf_version: str
-
-    def __post_init__(self) -> None:
-        Pseudopotential.__post_init__(self)
-        if type(self.upf_version) is not str:
-            raise TypeError("upf_version must be a string")
-        if not self.upf_version or self.upf_version != self.upf_version.strip():
-            raise ValueError("upf_version must be nonempty and stripped")
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
+from projectkoios.simulations.dft.pseudopotential import DftPwPseudopotential
 
 
 @dataclass(frozen=True, slots=True)
-class QePseudopotentialFile(PseudopotentialFile):
-    """Bind a Quantum ESPRESSO pseudopotential to exact UPF file identity."""
+class QePwPseudopotential(DftPwPseudopotential):
+    """Bind an exact QE ``pw.x`` pseudopotential to optional local deployment."""
 
-    pseudopotential: QePseudopotential
-    artifact_format: PseudopotentialArtifactFormat = field(
-        init=False,
-        default=PseudopotentialArtifactFormat.UPF,
-    )
-    artifact_format_version: str = field(init=False)
+    path: Path | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self,
-            "artifact_format_version",
-            self.pseudopotential.upf_version,
-        )
-        PseudopotentialFile.__post_init__(self)
-        if type(self.pseudopotential) is not QePseudopotential:
-            raise TypeError("pseudopotential must be a QePseudopotential")
-        if self.artifact_format is not PseudopotentialArtifactFormat.UPF:
-            raise ValueError("QE pseudopotential files must use UPF format")
-        if self.artifact_format_version != self.pseudopotential.upf_version:
-            raise ValueError(
-                "UPF artifact format version must match pseudopotential metadata"
-            )
+        DftPwPseudopotential.__post_init__(self)
+        if self.calculator is not CalculatorIntegrationEnum.QUANTUM_ESPRESSO:
+            raise ValueError("QE PW pseudopotentials must target Quantum ESPRESSO")
+        if self.path is not None:
+            self.verify_path(self.path)
+
+    def at_path(self, path: Path) -> Self:
+        """Return the same exact pseudopotential at one verified local path."""
+        if self.path is not None:
+            raise ValueError("QE PW pseudopotential already has a deployment path")
+        return replace(self, path=path)
+
+
+__all__ = ("QePwPseudopotential",)

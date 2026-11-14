@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfNativeArtifact,
     PwDftScfObservation,
@@ -20,7 +20,14 @@ from projectkoios.simulations.workflows.pw_dft_scf.comparison import (
 
 class PwDftScfComparatorTest(unittest.TestCase):
     def test_binds_a_predeclared_reference_to_a_successful_result(self) -> None:
-        result = _result("left", "left.out", "a" * 64, -2.0, 3, 300.0)
+        result = _result(
+            CalculatorIntegrationEnum.ABINIT,
+            "left.out",
+            "a" * 64,
+            -2.0,
+            3,
+            300.0,
+        )
         declaration = PwDftScfEnergyAlignmentDeclaration(
             kind=PwDftScfEnergyAlignmentKind.EXPLICIT_REFERENCE,
             reference_energy_ev_per_atom=-0.25,
@@ -35,7 +42,7 @@ class PwDftScfComparatorTest(unittest.TestCase):
 
     def test_reproduces_the_qualified_retained_silicon_difference(self) -> None:
         qe = _result(
-            integration_id="quantum-espresso",
+            integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
             artifact_id="qe/pw.out",
             sha256="e" * 64,
             total_energy_ev=-310.74456218311093,
@@ -43,7 +50,7 @@ class PwDftScfComparatorTest(unittest.TestCase):
             cutoff_ev=408.17079368982,
         )
         vasp = _result(
-            integration_id="vasp",
+            integration_id=CalculatorIntegrationEnum.VASP,
             artifact_id="vasp/OUTCAR",
             sha256="1" * 64,
             total_energy_ev=-10.84056782,
@@ -95,10 +102,24 @@ class PwDftScfComparatorTest(unittest.TestCase):
             comparison_id="native-comparison",
             input_alignment_id="aligned-inputs",
             left=PwDftScfEnergyAlignment(
-                _result("left", "left.out", "a" * 64, -2.0, 3, None)
+                _result(
+                    CalculatorIntegrationEnum.ABINIT,
+                    "left.out",
+                    "a" * 64,
+                    -2.0,
+                    3,
+                    None,
+                )
             ),
             right=PwDftScfEnergyAlignment(
-                _result("right", "right.out", "b" * 64, -1.0, 4, None)
+                _result(
+                    CalculatorIntegrationEnum.VASP,
+                    "right.out",
+                    "b" * 64,
+                    -1.0,
+                    4,
+                    None,
+                )
             ),
         )
 
@@ -117,7 +138,7 @@ class PwDftScfComparatorTest(unittest.TestCase):
 
     def test_rejects_an_unconverged_result(self) -> None:
         result = _result(
-            "left",
+            CalculatorIntegrationEnum.ABINIT,
             "left.out",
             "a" * 64,
             -2.0,
@@ -130,8 +151,22 @@ class PwDftScfComparatorTest(unittest.TestCase):
             PwDftScfEnergyAlignment(result)
 
     def test_rejects_two_paths_to_the_same_integration_artifact_bytes(self) -> None:
-        left = _result("vasp", "first/OUTCAR", "a" * 64, -2.0, 3, 300.0)
-        right = _result("vasp", "second/OUTCAR", "a" * 64, -2.0, 3, 300.0)
+        left = _result(
+            CalculatorIntegrationEnum.VASP,
+            "first/OUTCAR",
+            "a" * 64,
+            -2.0,
+            3,
+            300.0,
+        )
+        right = _result(
+            CalculatorIntegrationEnum.VASP,
+            "second/OUTCAR",
+            "a" * 64,
+            -2.0,
+            3,
+            300.0,
+        )
 
         with self.assertRaisesRegex(ValueError, "distinct native artifacts"):
             PwDftScfComparisonRequest(
@@ -142,8 +177,23 @@ class PwDftScfComparatorTest(unittest.TestCase):
             )
 
     def test_rejects_mismatched_atom_counts(self) -> None:
-        left = _result("left", "left.out", "a" * 64, -2.0, 3, 300.0)
-        right = _result("right", "right.out", "b" * 64, -1.0, 4, 300.0, atom_count=1)
+        left = _result(
+            CalculatorIntegrationEnum.ABINIT,
+            "left.out",
+            "a" * 64,
+            -2.0,
+            3,
+            300.0,
+        )
+        right = _result(
+            CalculatorIntegrationEnum.VASP,
+            "right.out",
+            "b" * 64,
+            -1.0,
+            4,
+            300.0,
+            atom_count=1,
+        )
 
         with self.assertRaisesRegex(ValueError, "equal atom counts"):
             PwDftScfComparisonRequest(
@@ -155,7 +205,7 @@ class PwDftScfComparatorTest(unittest.TestCase):
 
 
 def _result(
-    integration_id: str,
+    integration_id: CalculatorIntegrationEnum,
     artifact_id: str,
     sha256: str,
     total_energy_ev: float,
@@ -167,7 +217,7 @@ def _result(
 ) -> PwDftScfResult:
     return PwDftScfResult(
         evaluation_id="silicon-scf",
-        task_id=f"{integration_id}-task",
+        task_id=f"{integration_id.to_wire()}-task",
         observation=PwDftScfObservation(
             total_energy_ev=total_energy_ev,
             atom_count=atom_count,
@@ -175,7 +225,7 @@ def _result(
             converged=converged,
             completed=True,
             native_artifact=PwDftScfNativeArtifact(
-                integration_id=CalculatorIntegrationId(integration_id),
+                integration_id=integration_id,
                 artifact_id=artifact_id,
                 sha256=sha256,
                 byte_size=100,

@@ -47,7 +47,7 @@ def parse_retained_artifacts(directory: Path, seed_name: str) -> dict[str, objec
     return {
         "kpoint_count": parsed.eigenvalues.kpoint_count,
         "band_count": parsed.eigenvalues.band_count,
-        "projection_count": parsed.projections.projection_count,
+        "trial_orbital_count": (parsed.trial_orbital_overlaps.trial_orbital_count),
         "wannier_count": parsed.unitary_matrices.wannier_count,
         "neighbor_count": parsed.neighbor_list.neighbor_count,
         "neighbor_inventory": [list(record) for record in parsed.neighbor_list.records],

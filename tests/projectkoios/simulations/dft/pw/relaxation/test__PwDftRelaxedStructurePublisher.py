@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from projectkoios.physkit.periodic.unit_cell import UnitCell, UnitCellJsonCodec
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.relaxation import (
     PwDftRelaxationScope,
     PwDftRelaxedStructurePublicationRequest,
@@ -83,7 +83,7 @@ def test_publishes_exact_base_unit_cell_with_correlated_observed_provenance(
             id="prepared-input-digest",
         ),
         pytest.param(
-            {"integration_id": CalculatorIntegrationId("vasp")},
+            {"integration_id": CalculatorIntegrationEnum.VASP},
             "integrations",
             id="integration",
         ),

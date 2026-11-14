@@ -1,3 +1,3 @@
-# VASP SCF projection configuration
+# VASP SCF preparation configuration
 
-`VaspScfProjectionConfiguration` declares VASP-native electronic controls not implied by common SCF intent.
+`VaspPwScfConfiguration` declares VASP-native electronic controls not implied by common SCF intent.

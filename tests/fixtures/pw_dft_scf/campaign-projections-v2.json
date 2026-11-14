@@ -1,0 +1,363 @@
+{
+  "campaigns": [
+    {
+      "campaign_id": "silicon-scf-qe",
+      "mesh_densities": null,
+      "mode": "single",
+      "path": "campaigns/qe-single.json",
+      "policy": null,
+      "provider": "quantum-espresso",
+      "recipe_type": "PwDftScfSingleCalculationRecipe",
+      "rendered_fragments": [
+        "ecutwfc = 30.0000000000",
+        "8 8 8 0 0 0",
+        "Si 0.25000000 0.25000000 0.25000000"
+      ],
+      "rendered_sha256": {
+        "pw.in": "5c8389cd4f6f8d55ed0ee44e0a551f414d9e1278876128f2982d754e79a90d3c",
+        "calculator-input-record.json": "0212a768a37eabcbaabf538ed3c48ad7460154e07d6a55813f9aa34c1dbcd1cd"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 408.1707936897154
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": null
+    },
+    {
+      "campaign_id": "silicon-cross-qe",
+      "mesh_densities": [
+        4,
+        6,
+        8
+      ],
+      "mode": "grid",
+      "path": "campaigns/qe-grid.json",
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "provider": "quantum-espresso",
+      "recipe_type": "PwDftScfGridConvergenceRecipe",
+      "rendered_fragments": [
+        "ecutwfc = 29.3994577405",
+        "8 8 8 0 0 0",
+        "Si 0.25000000 0.25000000 0.25000000"
+      ],
+      "rendered_sha256": {
+        "pw.in": "e3b14975a2eb1f0528452ae7d4b57421a1d4822f04612c14de24ade4c0a5d36f",
+        "calculator-input-record.json": "519abe277659edd68c46f330786684e0f89f4f4f3a35320ad465464ec7189abc"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 400.0
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": [
+        300.0,
+        350.0,
+        400.0
+      ]
+    },
+    {
+      "campaign_id": "silicon-kpoints-qe",
+      "mesh_densities": [
+        4,
+        6,
+        8
+      ],
+      "mode": "kpoint",
+      "path": "campaigns/qe-kpoint.json",
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "provider": "quantum-espresso",
+      "recipe_type": "PwDftScfKpointConvergenceRecipe",
+      "rendered_fragments": [
+        "ecutwfc = 29.3994577405",
+        "8 8 8 0 0 0",
+        "Si 0.25000000 0.25000000 0.25000000"
+      ],
+      "rendered_sha256": {
+        "pw.in": "e3b14975a2eb1f0528452ae7d4b57421a1d4822f04612c14de24ade4c0a5d36f",
+        "calculator-input-record.json": "519abe277659edd68c46f330786684e0f89f4f4f3a35320ad465464ec7189abc"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 400.0
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": null
+    },
+    {
+      "campaign_id": "silicon-encut-qe",
+      "mesh_densities": null,
+      "mode": "encut",
+      "path": "campaigns/qe-cutoff.json",
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "provider": "quantum-espresso",
+      "recipe_type": "PwDftScfEncutConvergenceRecipe",
+      "rendered_fragments": [
+        "ecutwfc = 29.3994577405",
+        "8 8 8 0 0 0",
+        "Si 0.25000000 0.25000000 0.25000000"
+      ],
+      "rendered_sha256": {
+        "pw.in": "e3b14975a2eb1f0528452ae7d4b57421a1d4822f04612c14de24ade4c0a5d36f",
+        "calculator-input-record.json": "519abe277659edd68c46f330786684e0f89f4f4f3a35320ad465464ec7189abc"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 400.0
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": [
+        300.0,
+        350.0,
+        400.0
+      ]
+    },
+    {
+      "campaign_id": "silicon-scf-vasp",
+      "mesh_densities": null,
+      "mode": "single",
+      "path": "campaigns/vasp-single.json",
+      "policy": null,
+      "provider": "vasp",
+      "recipe_type": "PwDftScfSingleCalculationRecipe",
+      "rendered_fragments": [
+        "ENCUT = 400",
+        "8 8 8",
+        "0.2500000000000000 0.2500000000000000 0.2500000000000000"
+      ],
+      "rendered_sha256": {
+        "INCAR": "15703162fd60018469973248d32f51b6d35d1a3e716b3201b25f6c0ce0c1734f",
+        "KPOINTS": "37c762ac822ae18c3c1abb39def8c008a1afc3beb75a58971376df313da597cd",
+        "POSCAR": "38b718c8c976817ed7fe5824b32de744e8be91166c220eefbb46d2a42109a9c4",
+        "calculator-input-record.json": "c4095c9e2cb53ddad65d58d5f874a8c55ccc5ea15803a937c2168d44c3871e83"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 400.0
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": null
+    },
+    {
+      "campaign_id": "silicon-cross-vasp",
+      "mesh_densities": [
+        4,
+        6,
+        8
+      ],
+      "mode": "grid",
+      "path": "campaigns/vasp-grid.json",
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "provider": "vasp",
+      "recipe_type": "PwDftScfGridConvergenceRecipe",
+      "rendered_fragments": [
+        "ENCUT = 400",
+        "8 8 8",
+        "0.2500000000000000 0.2500000000000000 0.2500000000000000"
+      ],
+      "rendered_sha256": {
+        "INCAR": "15703162fd60018469973248d32f51b6d35d1a3e716b3201b25f6c0ce0c1734f",
+        "KPOINTS": "37c762ac822ae18c3c1abb39def8c008a1afc3beb75a58971376df313da597cd",
+        "POSCAR": "38b718c8c976817ed7fe5824b32de744e8be91166c220eefbb46d2a42109a9c4",
+        "calculator-input-record.json": "c4095c9e2cb53ddad65d58d5f874a8c55ccc5ea15803a937c2168d44c3871e83"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 400.0
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": [
+        300.0,
+        350.0,
+        400.0
+      ]
+    },
+    {
+      "campaign_id": "silicon-kpoints-vasp",
+      "mesh_densities": [
+        4,
+        6,
+        8
+      ],
+      "mode": "kpoint",
+      "path": "campaigns/vasp-kpoint.json",
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "provider": "vasp",
+      "recipe_type": "PwDftScfKpointConvergenceRecipe",
+      "rendered_fragments": [
+        "ENCUT = 400",
+        "8 8 8",
+        "0.2500000000000000 0.2500000000000000 0.2500000000000000"
+      ],
+      "rendered_sha256": {
+        "INCAR": "15703162fd60018469973248d32f51b6d35d1a3e716b3201b25f6c0ce0c1734f",
+        "KPOINTS": "37c762ac822ae18c3c1abb39def8c008a1afc3beb75a58971376df313da597cd",
+        "POSCAR": "38b718c8c976817ed7fe5824b32de744e8be91166c220eefbb46d2a42109a9c4",
+        "calculator-input-record.json": "c4095c9e2cb53ddad65d58d5f874a8c55ccc5ea15803a937c2168d44c3871e83"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 400.0
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": null
+    },
+    {
+      "campaign_id": "silicon-encut-vasp",
+      "mesh_densities": null,
+      "mode": "encut",
+      "path": "campaigns/vasp-cutoff.json",
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "provider": "vasp",
+      "recipe_type": "PwDftScfEncutConvergenceRecipe",
+      "rendered_fragments": [
+        "ENCUT = 400",
+        "8 8 8",
+        "0.2500000000000000 0.2500000000000000 0.2500000000000000"
+      ],
+      "rendered_sha256": {
+        "INCAR": "15703162fd60018469973248d32f51b6d35d1a3e716b3201b25f6c0ce0c1734f",
+        "KPOINTS": "37c762ac822ae18c3c1abb39def8c008a1afc3beb75a58971376df313da597cd",
+        "POSCAR": "38b718c8c976817ed7fe5824b32de744e8be91166c220eefbb46d2a42109a9c4",
+        "calculator-input-record.json": "c4095c9e2cb53ddad65d58d5f874a8c55ccc5ea15803a937c2168d44c3871e83"
+      },
+      "sampling": {
+        "kpoint_mesh": [
+          8,
+          8,
+          8
+        ],
+        "kpoint_shift": [
+          0,
+          0,
+          0
+        ],
+        "wavefunction_cutoff_ev": 400.0
+      },
+      "structure_id": "Si.PrimitiveUnitCell",
+      "wavefunction_cutoffs_ev": [
+        300.0,
+        350.0,
+        400.0
+      ]
+    }
+  ],
+  "schema_version": 2
+}

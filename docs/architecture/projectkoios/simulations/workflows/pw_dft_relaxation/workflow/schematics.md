@@ -2,7 +2,7 @@
 
 ## Contract flow
 
-`pw_dft_relaxation_workflow_definition()` inventories intended place and transition names for campaign projection and external-authority handoff. It does not encode executable arcs, guards, or token expressions.
+`pw_dft_relaxation_workflow_definition()` inventories intended place and transition names for campaign input preparation and external-authority handoff. It does not encode executable arcs, guards, or token expressions.
 
 ```text
 caller --> projectkoios.simulations.workflows.pw_dft_relaxation.workflow --> typed domain value or decision

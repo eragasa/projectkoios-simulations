@@ -1,10 +1,10 @@
-# QE SCF saved-state artifact-set projection
+# QE SCF saved-state artifact-set assembly
 
 ## Purpose
 
 This module owns the immutable QE SCF saved-state artifact-set record, its
 canonical JSON codec, its retention-independent logical identity derivation, and
-the pure projection into the existing candidate saved-state fragment. It does
+the pure assembly of the existing candidate saved-state fragment. It does
 not import Workflow or create execution, retention, delivery, staging, or
 scientific-acceptance authority.
 
@@ -27,7 +27,7 @@ Each `QeScfSavedStateRetainedArtifact` repeats the manifest role, logical
 relative POSIX path, SHA-256, and byte size and carries one externally issued
 opaque retention reference. The record preserves ordered members and enforces
 required QE roles, common prefix save tree, bounded totals, canonical
-encodability, and reference-to-byte correlation. The projection request verifies
+encodability, and reference-to-byte correlation. The assembly request verifies
 exact membership and ordering against the supplied canonical manifest bytes.
 Shared manifest or member references are permitted only for identical bytes.
 
@@ -77,9 +77,9 @@ The logical semantic digest and canonical payload digest are deliberately
 separate. Codec or transport changes must not silently redefine the logical
 artifact-set identity.
 
-## Projection
+## Assembly
 
-`QeScfSavedStateArtifactSetProjector.action(...)` consumes:
+`QeScfSavedStateArtifactSetAssembler(request=...).assemble()` consumes:
 
 - one `QeSavedStateManifest`;
 - its exact canonical manifest bytes;
@@ -89,7 +89,7 @@ artifact-set identity.
 
 It returns the immutable artifact-set object, its provider-owned logical
 identity, and the exact existing `QeScfCandidateSavedState` fragment. The
-projector does not serialize the record as an in-process substitute, locate
+assembler does not serialize the record as an in-process substitute, locate
 files, inspect directories, copy bytes, retain artifacts, or issue supplied
 references or evidence identities.
 

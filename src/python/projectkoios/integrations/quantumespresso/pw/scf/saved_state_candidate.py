@@ -12,6 +12,7 @@ from projectkoios.integrations.quantumespresso.saved_state import (
     QeSavedStateManifest,
     QeSavedStateManifestJsonCodec,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.dft.pw.scf.base import PwDftScfWorkflowSucceeded
 from projectkoios.simulations.evidence import SimulationEvidenceRecord
@@ -524,7 +525,10 @@ class QeScfSavedStateCandidateVerifier:
             raise ValueError("calculator input record SHA-256 differs")
         if simulation_evidence.calculator_input_sha256 != calculator_input.sha256:
             raise ValueError("simulation evidence names another calculator input")
-        if simulation_evidence.integration_id.value != "quantum-espresso":
+        if (
+            simulation_evidence.integration_id
+            is not CalculatorIntegrationEnum.QUANTUM_ESPRESSO
+        ):
             raise ValueError("simulation evidence is not from Quantum ESPRESSO")
         if not simulation_evidence.provider_completed:
             raise ValueError("simulation evidence does not establish completion")

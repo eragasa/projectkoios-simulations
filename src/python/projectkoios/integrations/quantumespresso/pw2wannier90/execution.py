@@ -9,8 +9,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from projectkoios.integrations.quantumespresso.pw2wannier90.projection import (  # noqa: E501
-    QePw2Wannier90InputProjection,
+from projectkoios.integrations.quantumespresso.pw2wannier90.preparation import (  # noqa: E501
+    QePwToWannier90PreparedInputs,
 )
 from projectkoios.integrations.quantumespresso.saved_state import (
     QeSavedStateCalculation,
@@ -26,9 +26,9 @@ from projectkoios.simulations.execution import (
 
 @dataclass(frozen=True, slots=True)
 class QePw2Wannier90RunRequest:
-    """Declare projection and separately authorized execution resources."""
+    """Declare prepared input and separately authorized execution resources."""
 
-    projection: QePw2Wannier90InputProjection
+    prepared_inputs: QePwToWannier90PreparedInputs
     output_directory: Path
     execute: bool = False
     executable: Path | None = None
@@ -40,8 +40,8 @@ class QePw2Wannier90RunRequest:
     timeout_seconds: float = 1800.0
 
     def __post_init__(self) -> None:
-        if type(self.projection) is not QePw2Wannier90InputProjection:
-            raise TypeError("projection must be a QePw2Wannier90InputProjection")
+        if type(self.prepared_inputs) is not QePwToWannier90PreparedInputs:
+            raise TypeError("prepared_inputs must be a QePwToWannier90PreparedInputs")
         if not isinstance(self.output_directory, Path):
             raise TypeError("output_directory must be a Path")
         if type(self.execute) is not bool:
@@ -81,15 +81,20 @@ class QePw2Wannier90RunResult:
 class QePw2Wannier90Runner:
     """Verify every external identity before creating the output directory."""
 
-    def run(self, request: QePw2Wannier90RunRequest) -> QePw2Wannier90RunResult:
-        """Render input or execute only after an explicit authorized request."""
-        if type(request) is not QePw2Wannier90RunRequest:
+    request: QePw2Wannier90RunRequest
+
+    def __post_init__(self) -> None:
+        if type(self.request) is not QePw2Wannier90RunRequest:
             raise TypeError("request must be a QePw2Wannier90RunRequest")
-        projection = request.projection
+
+    def run(self) -> QePw2Wannier90RunResult:
+        """Render input or execute only after an explicit authorized request."""
+        request = self.request
+        prepared_inputs = request.prepared_inputs
         output = request.output_directory.absolute()
         if output.exists():
             raise ValueError("output directory already exists")
-        outdir = _safe_directory(projection.outdir)
+        outdir = _safe_directory(prepared_inputs.outdir)
 
         manifest_payload: bytes | None = None
         manifest: QeSavedStateManifest | None = None
@@ -110,8 +115,8 @@ class QePw2Wannier90Runner:
             )
             _verify_file(
                 request.nnkp_source,
-                projection.nnkp_sha256,
-                projection.nnkp_byte_size,
+                prepared_inputs.nnkp_sha256,
+                prepared_inputs.nnkp_byte_size,
                 "NNKP",
             )
             manifest_payload = _read_regular_file(
@@ -119,11 +124,11 @@ class QePw2Wannier90Runner:
                 "saved-state manifest",
             )
             if hashlib.sha256(manifest_payload).hexdigest() != (
-                projection.parent_nscf_saved_state_manifest_sha256
+                prepared_inputs.parent_nscf_saved_state_manifest_sha256
             ):
                 raise ValueError("saved-state manifest hash mismatch")
             manifest = QeSavedStateManifestJsonCodec().loads(manifest_payload)
-            if manifest.prefix != projection.prefix:
+            if manifest.prefix != prepared_inputs.prefix:
                 raise ValueError("saved-state prefix disagrees with converter input")
             if manifest.calculation is not QeSavedStateCalculation.nscf:
                 raise ValueError("converter requires an NSCF saved state")
@@ -133,8 +138,8 @@ class QePw2Wannier90Runner:
             )
 
         output.mkdir(parents=True)
-        input_path = output / projection.rendered_input.filename
-        input_path.write_text(projection.rendered_input.text, encoding="ascii")
+        input_path = output / prepared_inputs.input_file.filename
+        input_path.write_text(prepared_inputs.input_file.text, encoding="ascii")
         if manifest_payload is not None:
             (output / "parent-saved-state-manifest.json").write_bytes(manifest_payload)
         input_manifest = output / "input-manifest.json"
@@ -151,17 +156,17 @@ class QePw2Wannier90Runner:
                 ),
                 "input": _observation(input_path),
                 "nnkp": {
-                    "byte_size": projection.nnkp_byte_size,
-                    "filename": projection.nnkp_filename,
-                    "sha256": projection.nnkp_sha256,
+                    "byte_size": prepared_inputs.nnkp_byte_size,
+                    "filename": prepared_inputs.nnkp_filename,
+                    "sha256": prepared_inputs.nnkp_sha256,
                 },
                 "parent_nscf_saved_state_manifest_sha256": (
-                    projection.parent_nscf_saved_state_manifest_sha256
+                    prepared_inputs.parent_nscf_saved_state_manifest_sha256
                 ),
-                "prefix": projection.prefix,
-                "required_outputs": projection.required_output_filenames,
+                "prefix": prepared_inputs.prefix,
+                "required_outputs": prepared_inputs.required_output_filenames,
                 "schema_version": 1,
-                "seedname": projection.seedname,
+                "seedname": prepared_inputs.seedname,
             },
         )
         if not request.execute:
@@ -175,12 +180,12 @@ class QePw2Wannier90Runner:
         assert request.executable is not None
         assert request.nnkp_source is not None
         assert request.saved_state_source_root is not None
-        shutil.copyfile(request.nnkp_source, output / projection.nnkp_filename)
+        shutil.copyfile(request.nnkp_source, output / prepared_inputs.nnkp_filename)
         staged_outdir = output / outdir
         staged_outdir.mkdir(parents=True, exist_ok=False)
         required_inputs = [
-            projection.rendered_input.filename,
-            projection.nnkp_filename,
+            prepared_inputs.input_file.filename,
+            prepared_inputs.nnkp_filename,
         ]
         for source in manifest_paths:
             relative = source.relative_to(request.saved_state_source_root)
@@ -194,7 +199,7 @@ class QePw2Wannier90Runner:
                 command=(
                     str(request.executable.absolute()),
                     "-in",
-                    projection.rendered_input.filename,
+                    prepared_inputs.input_file.filename,
                 ),
                 working_directory=output,
                 stdout_filename="pw2wannier90.out",
@@ -205,13 +210,13 @@ class QePw2Wannier90Runner:
             )
         )
         artifact_names = (
-            projection.rendered_input.filename,
-            projection.nnkp_filename,
+            prepared_inputs.input_file.filename,
+            prepared_inputs.nnkp_filename,
             "parent-saved-state-manifest.json",
             "pw2wannier90.out",
             "pw2wannier90.err",
             "execution.json",
-            *projection.required_output_filenames,
+            *prepared_inputs.required_output_filenames,
         )
         artifacts = {
             name: _observation(output / name)
@@ -224,7 +229,7 @@ class QePw2Wannier90Runner:
             {
                 "artifacts": artifacts,
                 "execution_status": record.status.value,
-                "required_outputs": projection.required_output_filenames,
+                "required_outputs": prepared_inputs.required_output_filenames,
                 "schema_version": 1,
             },
         )

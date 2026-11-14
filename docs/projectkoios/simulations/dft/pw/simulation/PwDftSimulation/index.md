@@ -1,3 +1,5 @@
 # `PwDftSimulation`
 
-Immutable plane-wave DFT simulation root with public `unit_cell` and `settings` fields. `unit_cell` retains one exact `projectkoios.physkit.periodic.unit_cell.UnitCell`; calculator input models receive that same object rather than reconstructing independent structures. `settings` retains one `PwDftSettings` selected once for projection through calculator adapters.
+Immutable calculator-neutral plane-wave DFT scientific intent. It retains exact structure dependency identity, exchange-correlation intent, charge state, spin treatment, and explicitly bound pseudopotential records. Decoded geometry belongs to `ResolvedPwDftSimulation` so canonical structure bytes are not duplicated.
+
+The simulation does not carry a provider calculation string. SCF and relaxation identity belongs to their corresponding neutral specifications; provider integrations translate those specifications into their own native calculation enums during input assembly.

@@ -4,10 +4,10 @@ from enum import StrEnum
 
 
 class PwDftRelaxationWorkflowStatus(StrEnum):
-    """Project CPN progress without exposing an engine representation."""
+    """Describe CPN progress without exposing an engine representation."""
 
     READY = "ready"
-    AWAITING_PROJECTION = "awaiting-projection"
-    INPUT_PROJECTED = "input-projected"
+    AWAITING_PREPARATION = "awaiting-preparation"
+    INPUT_PREPARED = "input-prepared"
     EXTERNAL_AUTHORITY_REQUIRED = "external-authority-required"
     TERMINATED = "terminated"

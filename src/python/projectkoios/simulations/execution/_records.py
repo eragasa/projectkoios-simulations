@@ -80,6 +80,15 @@ class CalculatorExecutionRequest(DataObject):
                 or "\\" in filename
             ):
                 raise ValueError("required input filenames must be basenames")
+        output_filenames = {
+            self.stdout_filename,
+            self.stderr_filename,
+            self.record_filename,
+        }
+        if output_filenames.intersection(self.required_input_filenames):
+            raise ValueError(
+                "execution output filenames must differ from required input filenames"
+            )
         if self.timeout_seconds is not None:
             if type(self.timeout_seconds) is not float:
                 raise TypeError("timeout_seconds must be a float or None")

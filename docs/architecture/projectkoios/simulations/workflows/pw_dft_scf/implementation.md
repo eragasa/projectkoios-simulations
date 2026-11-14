@@ -3,7 +3,7 @@
 ## Module map
 
 - `configuration.py` — campaign and bounded local-runtime records.
-- `recipe.py` — single, k-point, cutoff, and joint-grid recipe projection.
+- `recipe.py` — single, k-point, cutoff, and joint-grid request construction.
 - `comparison.py` — qualified comparison of successful SCF results.
 - `convergence/base.py` — coordinates, observations, and assessments.
 - `convergence/policy.py` — scientific threshold, window, extension, and budget
@@ -36,7 +36,7 @@ Production SCF workflow modules may import standard-library modules, protected
 Applications, or a live generic Workflow runtime. The optional `cpn` subtree
 alone imports the pinned `snakes` namespace.
 
-Provider selection, input projection, and artifact parsing occur only in
+Provider selection, input preparation, and artifact parsing occur only in
 repository tools. The local SNAKES CPN is isolated in the optional `cpn`
 subtree; no other production module imports it. Tools consume public workflow
 and integration records rather than being imported by production code.
@@ -45,7 +45,7 @@ and integration records rather than being imported by production code.
 
 Direct tests cover:
 
-- recipe coordinates and request projection;
+- recipe coordinates and request construction;
 - single-result comparison and energy alignment;
 - axis/grid convergence assessment;
 - controller extension, acceptance, and budget exhaustion;

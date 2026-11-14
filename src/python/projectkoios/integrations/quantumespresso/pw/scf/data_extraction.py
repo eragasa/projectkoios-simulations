@@ -20,17 +20,15 @@ from projectkoios.integrations.quantumespresso.pw.data_extraction.qexsd import (
 from projectkoios.integrations.quantumespresso.pw.relaxation.structure import (
     QeQexsdFinalStructure,
 )
-from projectkoios.integrations.quantumespresso.pw.scf import (
-    projection as qe_projection,
-)
 from projectkoios.physkit.core.actions import DataObjectActionizer
 from projectkoios.physkit.core.data import DataObject
 from projectkoios.physkit.core.results import ResultsObject
 from projectkoios.physkit.units import (
-    MODEL_SYSTEM_UNIT_CONVERTER,
+    ModelSystemUnitConverter,
     PhysicalUnit,
     ScalarQuantity,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfDiagnostic,
     PwDftScfDiagnosticSeverity,
@@ -352,7 +350,7 @@ class QeScfNormalizer(
         if represented_flags:
             artifact = sources.streams.stderr_artifact
             stderr_artifact = PwDftScfNativeArtifact(
-                integration_id=qe_projection.QE_SCF_INTEGRATION_ID,
+                integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
                 artifact_id=artifact.relative_path,
                 sha256=artifact.sha256,
                 byte_size=artifact.byte_size,
@@ -377,7 +375,7 @@ class QeScfNormalizer(
             converged=parsed.scf_converged,
             completed=parsed.job_completed,
             native_artifact=PwDftScfNativeArtifact(
-                integration_id=qe_projection.QE_SCF_INTEGRATION_ID,
+                integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
                 artifact_id=native_output.relative_path,
                 sha256=native_output.sha256,
                 byte_size=native_output.byte_size,
@@ -420,7 +418,7 @@ class QeScfNormalizer(
         return QeScfNormalizationResult(request=request, data=data)
 
     def _ry_to_ev(self, value: float) -> float:
-        converted = MODEL_SYSTEM_UNIT_CONVERTER.convert_scalar(
+        converted = ModelSystemUnitConverter.convert_scalar(
             ScalarQuantity(
                 magnitude=value,
                 unit=PhysicalUnit(expression="Ry"),

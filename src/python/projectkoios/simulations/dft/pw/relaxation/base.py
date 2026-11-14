@@ -72,7 +72,7 @@ class PwDftRelaxationScope(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class PwDftRelaxationConvergencePolicy(PwDftRelaxationObject):
-    """Declare common termination quantities without choosing backend algorithms."""
+    """Declare common termination quantities without choosing native algorithms."""
 
     maximum_ionic_steps: int
     total_energy_tolerance_ev: float

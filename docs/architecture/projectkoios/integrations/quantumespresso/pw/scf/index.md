@@ -2,8 +2,8 @@
 
 This package implements calculator-input translation, rendering, native-output
 parsing, normalization, replay, and action handling for Quantum ESPRESSO `pw.x`
-SCF calculations. The current Python API calls calculator-input translation
-“projection” and combines some of these architectural stages. The
+SCF calculations. The current Python API separates native input assembly from
+calculator-input preparation. The
 [operation-boundary vocabulary](operations/) defines each responsibility and
 keeps staging, execution, retention, Workflow correlation, and scientific
 acceptance separate.
@@ -14,7 +14,7 @@ Input translation consumes the shared components declared by
 
 The [saved-state artifact-set boundary](saved_state_artifact_set/) defines an
 immutable provider record, a strict canonical codec, retention-independent
-logical identity derivation, and the exact candidate fragment projected from
+logical identity derivation, and the exact candidate fragment assembled from
 canonical manifest bytes plus already-retained payload references. The
 [saved-state candidate](saved_state_candidate/) is a path-free provider
 companion to an unchanged successful child terminal outcome. Both remain

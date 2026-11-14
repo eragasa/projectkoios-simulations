@@ -40,7 +40,7 @@ coordinates.
 `PoscarModel` adds the POSCAR comment and delegates serialization to
 `PoscarWriter`.
 
-The writer performs an order-preserving projection:
+The writer performs an order-preserving translation:
 
 $$
 H_{\mathrm{POSCAR}} = H,

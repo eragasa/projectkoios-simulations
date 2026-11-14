@@ -15,7 +15,7 @@ from projectkoios.integrations.quantumespresso.pw.scf import (
     data_extraction as qe_data_extraction,
 )
 from projectkoios.physkit.units import (
-    MODEL_SYSTEM_UNIT_CONVERTER,
+    ModelSystemUnitConverter,
     PhysicalUnit,
     ScalarQuantity,
 )
@@ -50,14 +50,14 @@ class QeScfDataExtractorTest(unittest.TestCase):
         self.assertTrue(data.consistency.stdout_completion_matches_execution)
         observation = data
 
-        expected_energy = MODEL_SYSTEM_UNIT_CONVERTER.convert_scalar(
+        expected_energy = ModelSystemUnitConverter.convert_scalar(
             ScalarQuantity(
                 magnitude=qe_support.EXPECTED_TOTAL_ENERGY_RY,
                 unit=PhysicalUnit(expression="Ry"),
             ),
             PhysicalUnit(expression="eV"),
         ).magnitude
-        expected_cutoff = MODEL_SYSTEM_UNIT_CONVERTER.convert_scalar(
+        expected_cutoff = ModelSystemUnitConverter.convert_scalar(
             ScalarQuantity(
                 magnitude=qe_support.EXPECTED_WAVEFUNCTION_CUTOFF_RY,
                 unit=PhysicalUnit(expression="Ry"),

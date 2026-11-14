@@ -7,7 +7,7 @@ import numpy as np
 
 from projectkoios.physkit.periodic.unit_cell import Atom, AtomicBasis, UnitCell
 from projectkoios.physkit.units import Unitless, VectorQuantity
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import (
     CalculatorInputArtifact,
     CalculatorInputRecord,
@@ -18,9 +18,7 @@ from projectkoios.simulations.dft.electronic import (
     PwDftElectronicConvergencePolicy,
 )
 from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
+    DftPwPseudopotential,
 )
 from projectkoios.simulations.dft.pw.relaxation.base import (
     PwDftCellRelaxationMode,
@@ -70,16 +68,13 @@ def silicon_relaxation_request(
                 structure=structure.record,
                 exchange_correlation=pbe_exchange_correlation(),
                 pseudopotentials=(
-                    PseudopotentialFile(
-                        pseudopotential=Pseudopotential(
-                            symbol="Si",
-                            exchange_correlation="PBE",
-                            formalism="USPP",
-                            relativistic_treatment="scalar-relativistic",
-                            valence_electrons=4,
-                        ),
-                        artifact_format=PseudopotentialArtifactFormat.UPF,
-                        artifact_format_version="2.0.1",
+                    DftPwPseudopotential(
+                        symbol="Si",
+                        exchange_correlation="PBE",
+                        formalism="USPP",
+                        relativistic_treatment="scalar-relativistic",
+                        valence_electrons=4,
+                        calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
                         filename="Si.test.UPF",
                         sha256="1" * 64,
                         byte_size=100,
@@ -126,7 +121,7 @@ def completed_relaxation_result(
     request = silicon_relaxation_request(scope)
     variable_cell = scope is PwDftRelaxationScope.ATOMIC_POSITIONS_AND_CELL
     starting_structure = silicon_structure_resolution()
-    integration_id = CalculatorIntegrationId("quantum-espresso")
+    integration_id = CalculatorIntegrationEnum.QUANTUM_ESPRESSO
     input_content = b"relaxation input\n"
     input_record = CalculatorInputRecord(
         input_id="silicon-relaxation-input",
@@ -147,7 +142,6 @@ def completed_relaxation_result(
             ),
         ),
         external_requirements=(),
-        mappings=(),
         preparation_operation="test.render",
         preparation_version="1",
     )

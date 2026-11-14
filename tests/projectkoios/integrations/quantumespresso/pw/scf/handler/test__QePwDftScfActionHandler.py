@@ -9,11 +9,14 @@ from unittest.mock import patch
 
 import pytest
 
-from projectkoios.integrations.quantumespresso.pw.execution import (
-    QeSimulationExecutor,
+from projectkoios.integrations.quantumespresso.pw.configuration import (
+    QePwConfiguration,
 )
-from projectkoios.integrations.quantumespresso.pw.scf import (
-    configuration as qe_configuration,
+from projectkoios.integrations.quantumespresso.pw.execution import (
+    QePwSimulationExecutor,
+)
+from projectkoios.integrations.quantumespresso.pw.inputfile.base import (
+    QeAtomicSpecies,
 )
 from projectkoios.integrations.quantumespresso.pw.scf import (
     handler as qe_handler,
@@ -84,7 +87,7 @@ class QePwDftScfActionHandlerTest(unittest.TestCase):
             handler = _handler(root, run)
 
             with (
-                patch.object(QeSimulationExecutor, "execute") as execute,
+                patch.object(QePwSimulationExecutor, "execute") as execute,
                 self.assertRaisesRegex(PermissionError, "not authorized"),
             ):
                 handler.handle(SubmitPwDftScfTask(task_id="qe-task"))
@@ -113,7 +116,7 @@ class QePwDftScfActionHandlerTest(unittest.TestCase):
                 record_path=run / "execution.json",
             )
 
-            with patch.object(QeSimulationExecutor, "execute", side_effect=error):
+            with patch.object(QePwSimulationExecutor, "execute", side_effect=error):
                 events = handler.handle(SubmitPwDftScfTask(task_id="qe-task"))
 
         self.assertIsInstance(events[0], PwDftScfTaskSubmitted)
@@ -127,15 +130,17 @@ def _handler(
 ) -> qe_handler.QePwDftScfActionHandler:
     integration = qe_integration.QePwDftScfIntegration(
         artifact_root=root,
-        projection_configuration=_configuration(),
+        configuration=_configuration(),
     )
+    pseudopotential_path = root / "repository" / "Si.upf"
+    pseudopotential_path.parent.mkdir(exist_ok=True)
+    pseudopotential_path.write_bytes(b"expected pseudopotential")
     task = qe_handler.QePwDftScfTask(
         evaluation_id="silicon-qe",
         task_id="qe-task",
         output_artifact_id="run/pw.out",
         prepared_input=qe_support.qe_prepared_input(),
-        pseudopotentials=(qe_support.qe_pseudopotential_file(),),
-        pseudopotential_library=qe_support.qe_library(root),
+        pseudopotentials=(qe_support.qe_pseudopotential(pseudopotential_path),),
         executable=Path(sys.executable),
         working_directory=run,
         execution_authorized=execution_authorized,
@@ -146,15 +151,24 @@ def _handler(
     )
 
 
-def _configuration() -> qe_configuration.QeScfProjectionConfiguration:
-    return qe_configuration.QeScfProjectionConfiguration(
+def _configuration() -> QePwConfiguration:
+    return QePwConfiguration(
         species=(
-            qe_configuration.QeScfSpeciesConfiguration(
+            QeAtomicSpecies(
                 symbol="Si",
                 mass_amu=28.086,
                 pseudopotential_filename="Si.upf",
             ),
-        )
+        ),
+        charge_density_cutoff_ratio=8.0,
+        electronic_tolerance_ry=1.0e-6,
+        electronic_atol_ry=1.0e-15,
+        magnetic_moment_atol_mu_b=1.0e-12,
+        prefix="system",
+        pseudo_dir="./",
+        outdir="./tmp/",
+        input_filename="pw.in",
+        coordinate_precision=8,
     )
 
 

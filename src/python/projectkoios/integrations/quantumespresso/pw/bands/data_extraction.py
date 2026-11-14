@@ -9,13 +9,13 @@ from typing import Protocol, cast
 import numpy as np
 
 from projectkoios.integrations.quantumespresso.pw.bands.path import (
-    QeBandsPathProjection,
+    QeBandsPathSamplingPlan,
 )
 from projectkoios.integrations.quantumespresso.pw.data_extraction.qexsd import (
     QeQexsdData,
 )
 from projectkoios.physkit.periodic.unit_cell import UnitCell
-from projectkoios.physkit.units import MODEL_SYSTEM_UNIT_CONVERTER, PhysicalUnit
+from projectkoios.physkit.units import ModelSystemUnitConverter, PhysicalUnit
 from projectkoios.simulations.dft.pw.bands import BandDiagramData
 from projectkoios.simulations.dft.pw.simulation import ResolvedPwDftSimulation
 
@@ -60,7 +60,7 @@ class QeBandsDataError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class QeBandsData:
-    """Retain QEXSD evidence and its calculator-neutral band projection."""
+    """Retain QEXSD evidence and its calculator-neutral band diagram."""
 
     qexsd: QeQexsdData
     diagram: BandDiagramData
@@ -81,7 +81,7 @@ class QeBandsData:
 
 @dataclass(frozen=True, slots=True)
 class QeBandsDataExtractor:
-    """Project full-precision QEXSD spectra without using plotting files."""
+    """Translate full-precision QEXSD spectra without using plotting files."""
 
     coordinate_tolerance: float = 1.0e-10
     cell_tolerance: float = 1.0e-7
@@ -98,7 +98,7 @@ class QeBandsDataExtractor:
         self,
         qexsd: QeQexsdData,
         *,
-        projection: QeBandsPathProjection,
+        sampling_plan: QeBandsPathSamplingPlan,
         expected_band_count: int | None = None,
         reference_energy_ev: float | None = None,
         reference_label: str | None = None,
@@ -106,8 +106,8 @@ class QeBandsDataExtractor:
         """Validate QEXSD k-points and convert native Hartree values to eV."""
         if type(qexsd) is not QeQexsdData:
             raise TypeError("qexsd must be QeQexsdData")
-        if type(projection) is not QeBandsPathProjection:
-            raise TypeError("projection must be QeBandsPathProjection")
+        if type(sampling_plan) is not QeBandsPathSamplingPlan:
+            raise TypeError("sampling_plan must be QeBandsPathSamplingPlan")
         if expected_band_count is not None and (
             type(expected_band_count) is not int or expected_band_count <= 0
         ):
@@ -119,7 +119,7 @@ class QeBandsDataExtractor:
             )
         parsed = cast("_QexsdBandDocument", document)
         if not _simulation_uses_same_cell(
-            projection.calculation.simulation,
+            sampling_plan.calculation.simulation,
             qexsd.final_structure.unit_cell,
             tolerance=self.cell_tolerance,
         ):
@@ -128,7 +128,7 @@ class QeBandsDataExtractor:
             )
         if parsed.declared_unit_system_label != "Hartree atomic units":
             raise QeBandsDataError("unsupported QEXSD declared unit system")
-        if parsed.sampled_k_point_count != projection.expected_sample_count:
+        if parsed.sampled_k_point_count != sampling_plan.expected_sample_count:
             raise QeBandsDataError("QEXSD sample count disagrees with the band path")
         if (
             len(parsed.k_points) != parsed.sampled_k_point_count
@@ -145,7 +145,7 @@ class QeBandsDataExtractor:
         ):
             raise QeBandsDataError("QEXSD occupation rows have inconsistent shapes")
         reciprocal = _matrix3(parsed.reciprocal_lattice_coefficients)
-        expected_fractional = _expected_crystal_samples(projection)
+        expected_fractional = _expected_crystal_samples(sampling_plan)
         expected_cartesian = tuple(
             _row_vector_matrix_product(point, reciprocal)
             for point in expected_fractional
@@ -160,7 +160,7 @@ class QeBandsDataExtractor:
         )
         maximum_deviation = max(deviations, default=0.0)
         if maximum_deviation > self.coordinate_tolerance:
-            raise QeBandsDataError("QEXSD k-points disagree with the projected path")
+            raise QeBandsDataError("QEXSD k-points disagree with the planned path")
         if (
             type(parsed.atomic_structure_alat) is not float
             or not math.isfinite(parsed.atomic_structure_alat)
@@ -172,18 +172,18 @@ class QeBandsDataExtractor:
         )
         coordinate = _branchwise_path_coordinate(
             parsed.k_points,
-            projection,
+            sampling_plan,
             reciprocal_scale,
         )
         energies_ev = tuple(
             tuple(value * _HARTREE_TO_EV for value in row) for row in parsed.eigenvalues
         )
         diagram = BandDiagramData(
-            calculation=projection.calculation,
+            calculation=sampling_plan.calculation,
             sampled_kpoints_reciprocal_fractional=expected_fractional,
             path_coordinate=coordinate,
             path_coordinate_label="reciprocal-path distance (1/angstrom)",
-            branches=projection.diagram_branches(),
+            branches=sampling_plan.diagram_branches(),
             energies_ev=(energies_ev,),
             occupations=(parsed.occupations,)
             if parsed.occupations is not None
@@ -207,7 +207,7 @@ def _simulation_uses_same_cell(
     observed_symbols = tuple(atom.symbol for atom in observed.atomic_basis.atoms)
     if tuple(symbol for symbol, _ in expected.fractional_sites) != observed_symbols:
         return False
-    factor = MODEL_SYSTEM_UNIT_CONVERTER.conversion_factor(
+    factor = ModelSystemUnitConverter.conversion_factor(
         observed.H.unit,
         PhysicalUnit("angstrom"),
     )
@@ -265,11 +265,11 @@ def _row_vector_matrix_product(
 
 
 def _expected_crystal_samples(
-    projection: QeBandsPathProjection,
+    sampling_plan: QeBandsPathSamplingPlan,
 ) -> tuple[_Vector3, ...]:
     samples: list[_Vector3] = []
-    count = projection.points_per_segment
-    for branch in projection.path.branches:
+    count = sampling_plan.points_per_segment
+    for branch in sampling_plan.path.branches:
         for start, stop in zip(branch.vertices, branch.vertices[1:], strict=False):
             samples.extend(
                 _interpolate(start.coordinates, stop.coordinates, step / count)
@@ -289,11 +289,11 @@ def _interpolate(start: _Vector3, stop: _Vector3, fraction: float) -> _Vector3:
 
 def _branchwise_path_coordinate(
     k_points: tuple[_Vector3, ...],
-    projection: QeBandsPathProjection,
+    sampling_plan: QeBandsPathSamplingPlan,
     scale: float,
 ) -> tuple[float, ...]:
     coordinate = [0.0] * len(k_points)
-    for branch in projection.diagram_branches():
+    for branch in sampling_plan.diagram_branches():
         if branch.start_index > 0:
             coordinate[branch.start_index] = coordinate[branch.start_index - 1]
         for index in range(branch.start_index + 1, branch.stop_index):

@@ -11,7 +11,9 @@ from projectkoios.simulations.defects import (
     DefectEnergyRole,
 )
 from projectkoios.simulations.dft.pw.scf.base import PwDftScfObservation
+from projectkoios.simulations.dft.pw.scf.specification import PwDftScfSpecification
 from projectkoios.simulations.dft.pw.simulation import ResolvedPwDftSimulation
+from projectkoios.simulations.library.codec import simulation_source_reference
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,7 +22,7 @@ class PwDftDefectEnergyBinding:
 
     energy_id: str
     role: DefectEnergyRole
-    simulation_id: str
+    specification: PwDftScfSpecification
     simulation: ResolvedPwDftSimulation
     calculator_input: CalculatorInputRecord
     observation: PwDftScfObservation
@@ -32,7 +34,6 @@ class PwDftDefectEnergyBinding:
     def __post_init__(self) -> None:
         for label, value in (
             ("energy_id", self.energy_id),
-            ("simulation_id", self.simulation_id),
             ("model_id", self.model_id),
             ("qualification_id", self.qualification_id),
         ):
@@ -40,16 +41,26 @@ class PwDftDefectEnergyBinding:
                 raise ValueError(f"{label} must be nonempty and stripped")
         if type(self.role) is not DefectEnergyRole:
             raise TypeError("role must be DefectEnergyRole")
+        if type(self.specification) is not PwDftScfSpecification:
+            raise TypeError("specification must be a PwDftScfSpecification")
         if type(self.simulation) is not ResolvedPwDftSimulation:
             raise TypeError("simulation must be ResolvedPwDftSimulation")
+        if self.specification.simulation != self.simulation.simulation:
+            raise ValueError(
+                "specification and resolved simulation must declare identical intent"
+            )
         if not self.simulation.simulation.pseudopotentials:
             raise ValueError(
                 "DFT defect-energy binding requires exact pseudopotentials"
             )
         if type(self.calculator_input) is not CalculatorInputRecord:
             raise TypeError("calculator_input must be CalculatorInputRecord")
-        if self.calculator_input.source.simulation_id != self.simulation_id:
-            raise ValueError("calculator input must reference the bound simulation")
+        if self.calculator_input.source != simulation_source_reference(
+            self.specification
+        ):
+            raise ValueError(
+                "calculator input must reference the exact bound SCF specification"
+            )
         if type(self.observation) is not PwDftScfObservation:
             raise TypeError("observation must be PwDftScfObservation")
         if not self.observation.completed or not self.observation.converged:
@@ -65,25 +76,6 @@ class PwDftDefectEnergyBinding:
             raise ValueError(
                 "observation and calculator input integration identities must match"
             )
-        mapping_by_field = {
-            value.neutral_field: value for value in self.calculator_input.mappings
-        }
-        charge_mapping = mapping_by_field.get("delta_n_electrons")
-        if charge_mapping is None:
-            raise ValueError("calculator input must record the charge mapping")
-        if charge_mapping.neutral_value != str(
-            self.simulation.simulation.charge.delta_n_electrons
-        ):
-            raise ValueError(
-                "calculator input charge mapping disagrees with simulation"
-            )
-        spin_mapping = mapping_by_field.get("spin")
-        if spin_mapping is None:
-            raise ValueError("calculator input must record the spin mapping")
-        if spin_mapping.neutral_value.split(";", maxsplit=1)[0] != (
-            self.simulation.simulation.spin.mode.value
-        ):
-            raise ValueError("calculator input spin mapping disagrees with simulation")
         if type(self.structure) is not DefectContentReference:
             raise TypeError("structure must be DefectContentReference")
         if type(self.calculation) is not DefectContentReference:

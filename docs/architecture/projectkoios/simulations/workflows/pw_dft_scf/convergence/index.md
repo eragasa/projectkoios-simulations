@@ -1,6 +1,6 @@
 # Plane-wave DFT SCF convergence
 
-Calculator-neutral axis and grid convergence models, policy, assessment, controller outcomes, and qualified cross-backend convergence-test comparison.
+Calculator-neutral axis and grid convergence models, policy, assessment, controller outcomes, and qualified cross-calculator convergence-test comparison.
 
 ## Ownership boundary
 

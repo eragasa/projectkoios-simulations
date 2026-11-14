@@ -1,1 +1,1 @@
-"""Quantum ESPRESSO band-path projection and data extraction."""
+"""Quantum ESPRESSO band-path preparation and data extraction."""

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from projectkoios.simulations.dft.pseudopotential import PseudopotentialFile
+from projectkoios.simulations.dft.pseudopotential import DftPwPseudopotential
 from projectkoios.simulations.dft.pw.relaxation.specification import (
     PwDftRelaxationSpecification,
 )
@@ -95,7 +95,7 @@ class SimulationResolution:
     path: Path
     specification: SimulationSpecification
     structure: StructureResolution
-    pseudopotentials: tuple[PseudopotentialFile, ...]
+    pseudopotentials: tuple[DftPwPseudopotential, ...]
 
     def __post_init__(self) -> None:
         if type(self.record) is not SimulationRecord:
@@ -117,10 +117,10 @@ class SimulationResolution:
         if self.structure.record != self.specification.simulation.structure:
             raise ValueError("resolved structure must match the specification")
         if type(self.pseudopotentials) is not tuple or any(
-            type(item) is not PseudopotentialFile for item in self.pseudopotentials
+            type(item) is not DftPwPseudopotential for item in self.pseudopotentials
         ):
             raise TypeError(
-                "pseudopotentials must contain exact PseudopotentialFile values"
+                "pseudopotentials must contain exact DftPwPseudopotential values"
             )
         if self.pseudopotentials != self.specification.simulation.pseudopotentials:
             raise ValueError(

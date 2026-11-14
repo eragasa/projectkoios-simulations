@@ -268,7 +268,7 @@ def test_target_architecture_preserves_identity_and_authority_boundaries() -> No
         assert required in library
     for required in (
         "StructureRecord",
-        "PseudopotentialFile",
+        "DftPwPseudopotential",
         "upf",
         "vasp-potcar",
         "noncollinear",
@@ -405,7 +405,7 @@ def test_provider_defect_input_and_output_requirements_are_documented() -> None:
         (
             REPOSITORY_ROOT
             / "docs/architecture/projectkoios/integrations/quantumespresso"
-            / "pw/scf/projection/index.md"
+            / "pw/scf/preparation/index.md"
         )
         .read_text(encoding="utf-8")
         .split()
@@ -414,7 +414,7 @@ def test_provider_defect_input_and_output_requirements_are_documented() -> None:
         (
             REPOSITORY_ROOT
             / "docs/architecture/projectkoios/integrations/quantumespresso"
-            / "pw/relaxation/projection/index.md"
+            / "pw/relaxation/assembly/index.md"
         )
         .read_text(encoding="utf-8")
         .split()
@@ -423,7 +423,7 @@ def test_provider_defect_input_and_output_requirements_are_documented() -> None:
         (
             REPOSITORY_ROOT
             / "docs/architecture/projectkoios/integrations/vasp"
-            / "pw_dft_scf/projection/index.md"
+            / "pw_dft_scf/preparation/index.md"
         )
         .read_text(encoding="utf-8")
         .split()

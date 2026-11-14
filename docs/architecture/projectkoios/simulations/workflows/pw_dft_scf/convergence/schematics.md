@@ -2,7 +2,7 @@
 
 ## Contract flow
 
-Calculator-neutral axis and grid convergence models, policy, assessment, controller outcomes, and qualified cross-backend convergence-test comparison.
+Calculator-neutral axis and grid convergence models, policy, assessment, controller outcomes, and qualified cross-calculator convergence-test comparison.
 
 ```text
 caller --> projectkoios.simulations.workflows.pw_dft_scf.convergence --> typed domain value or decision

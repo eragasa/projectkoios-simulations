@@ -25,8 +25,8 @@ from projectkoios.integrations.wannier90.interface_data import (
     Wannier90EigenvalueParser,
     Wannier90NeighborOverlapData,
     Wannier90NeighborOverlapParser,
-    Wannier90ProjectionData,
-    Wannier90ProjectionParser,
+    Wannier90TrialOrbitalOverlapData,
+    Wannier90TrialOrbitalOverlapParser,
 )
 from projectkoios.integrations.wannier90.localization import (
     Wannier90LocalizationData,
@@ -57,8 +57,8 @@ __all__ = [
     "Wannier90EigenvalueParser",
     "Wannier90NeighborOverlapData",
     "Wannier90NeighborOverlapParser",
-    "Wannier90ProjectionData",
-    "Wannier90ProjectionParser",
+    "Wannier90TrialOrbitalOverlapData",
+    "Wannier90TrialOrbitalOverlapParser",
     "Wannier90LocalizationData",
     "Wannier90NativeArtifact",
     "Wannier90NativeArtifactCorrelationResult",

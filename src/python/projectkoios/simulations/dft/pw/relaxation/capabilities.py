@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.relaxation.base import (
     PwDftRelaxationScope,
 )
@@ -23,7 +23,7 @@ class _PwDftRelaxationDescriptionValidation:
 
 
 class PwDftRelaxationInputModel(StrEnum):
-    """Identify each backend's native input organization."""
+    """Identify each calculator integration's native input organization."""
 
     QE_PW_NAMELISTS_AND_CARDS = "qe-pw-namelists-and-cards"
     VASP_NATIVE_FILES = "vasp-native-files"
@@ -33,13 +33,13 @@ class PwDftRelaxationInputModel(StrEnum):
 class PwDftRelaxationImplementationStatus(StrEnum):
     """Distinguish usable integrations from described future integrations."""
 
-    INPUT_PROJECTION_IMPLEMENTED = "input-projection-implemented"
+    INPUT_PREPARATION_IMPLEMENTED = "input-preparation-implemented"
     DESCRIBED_NOT_IMPLEMENTED = "described-not-implemented"
 
 
 @dataclass(frozen=True, slots=True)
 class PwDftRelaxationScopeDescription:
-    """Describe one generic scope without claiming backend algorithm equivalence."""
+    """Describe one generic scope without claiming calculator algorithm equivalence."""
 
     scope: PwDftRelaxationScope
     purpose: str
@@ -53,10 +53,10 @@ class PwDftRelaxationScopeDescription:
 
 
 @dataclass(frozen=True, slots=True)
-class PwDftRelaxationBackendDescription:
-    """Describe a selectable backend and the native input family it owns."""
+class PwDftRelaxationIntegrationDescription:
+    """Describe a selectable integration and the native input family it owns."""
 
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     display_name: str
     input_model: PwDftRelaxationInputModel
     status: PwDftRelaxationImplementationStatus
@@ -65,8 +65,8 @@ class PwDftRelaxationBackendDescription:
     qualification: str
 
     def __post_init__(self) -> None:
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         _PwDftRelaxationDescriptionValidation.text(self.display_name, "display_name")
         if type(self.input_model) is not PwDftRelaxationInputModel:
             raise TypeError("input_model must be a PwDftRelaxationInputModel")
@@ -93,13 +93,15 @@ PW_DFT_RELAXATION_SCOPE_DESCRIPTIONS = (
         scope=PwDftRelaxationScope.ATOMIC_POSITIONS,
         purpose="Relax atomic positions while retaining the declared cell.",
         qualification=(
-            "The backend chooses a native optimizer through its own typed input; "
-            "the generic scope does not imply algorithm equivalence."
+            "The calculator integration chooses a native optimizer through its own "
+            "typed input; the generic scope does not imply algorithm equivalence."
         ),
     ),
     PwDftRelaxationScopeDescription(
         scope=PwDftRelaxationScope.ATOMIC_POSITIONS_AND_CELL,
-        purpose="Relax atomic positions and backend-declared cell degrees of freedom.",
+        purpose=(
+            "Relax atomic positions and calculator-native cell degrees of freedom."
+        ),
         qualification=(
             "Cell degrees of freedom require a native declaration and may not map "
             "one-to-one between QE, VASP, and ABINIT."
@@ -107,21 +109,21 @@ PW_DFT_RELAXATION_SCOPE_DESCRIPTIONS = (
     ),
 )
 
-PW_DFT_RELAXATION_BACKEND_DESCRIPTIONS = (
-    PwDftRelaxationBackendDescription(
-        integration_id=CalculatorIntegrationId("quantum-espresso"),
+PW_DFT_RELAXATION_INTEGRATION_DESCRIPTIONS = (
+    PwDftRelaxationIntegrationDescription(
+        integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         display_name="Quantum ESPRESSO pw.x",
         input_model=PwDftRelaxationInputModel.QE_PW_NAMELISTS_AND_CARDS,
-        status=(PwDftRelaxationImplementationStatus.INPUT_PROJECTION_IMPLEMENTED),
+        status=(PwDftRelaxationImplementationStatus.INPUT_PREPARATION_IMPLEMENTED),
         supported_scopes=tuple(PwDftRelaxationScope),
         authority_urls=("https://www.quantum-espresso.org/Doc/INPUT_PW.html",),
         qualification=(
-            "Projection uses typed CONTROL, SYSTEM, ELECTRONS, IONS, and CELL "
+            "Preparation uses typed CONTROL, SYSTEM, ELECTRONS, IONS, and CELL "
             "namelists plus QE data cards."
         ),
     ),
-    PwDftRelaxationBackendDescription(
-        integration_id=CalculatorIntegrationId("vasp"),
+    PwDftRelaxationIntegrationDescription(
+        integration_id=CalculatorIntegrationEnum.VASP,
         display_name="VASP",
         input_model=PwDftRelaxationInputModel.VASP_NATIVE_FILES,
         status=PwDftRelaxationImplementationStatus.DESCRIBED_NOT_IMPLEMENTED,
@@ -135,8 +137,8 @@ PW_DFT_RELAXATION_BACKEND_DESCRIPTIONS = (
             "state; QE variable names are not reused."
         ),
     ),
-    PwDftRelaxationBackendDescription(
-        integration_id=CalculatorIntegrationId("abinit"),
+    PwDftRelaxationIntegrationDescription(
+        integration_id=CalculatorIntegrationEnum.ABINIT,
         display_name="ABINIT",
         input_model=PwDftRelaxationInputModel.ABINIT_DATASETS_AND_VARIABLES,
         status=PwDftRelaxationImplementationStatus.DESCRIBED_NOT_IMPLEMENTED,

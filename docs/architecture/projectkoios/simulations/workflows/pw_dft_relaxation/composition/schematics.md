@@ -2,7 +2,10 @@
 
 ## Contract flow
 
-- `PwDftRelaxationCampaign` binds application identity, integration identity,   and a neutral `PwDftRelaxationRequest`. - `PwDftRelaxationComposer` selects a registered public projection integration. - `PwDftRelaxationCompositionResult` returns projected native input text and a   non-authorizing external handoff. - `PwDftRelaxationExecutionHandoff` cannot represent execution approval.
+- `PwDftRelaxationCampaign` binds application identity, integration identity, and a neutral `PwDftRelaxationRequest`.
+- `PwDftRelaxationComposer` selects a registered public input-preparation integration.
+- `PwDftRelaxationCompositionResult` returns prepared native input and a non-authorizing external handoff.
+- `PwDftRelaxationExecutionHandoff` cannot represent execution approval.
 
 ```text
 caller --> projectkoios.simulations.workflows.pw_dft_relaxation.composition --> typed domain value or decision

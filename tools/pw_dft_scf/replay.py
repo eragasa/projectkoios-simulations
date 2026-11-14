@@ -10,14 +10,14 @@ from pathlib import Path
 from projectkoios.integrations.quantumespresso.pw.scf import (
     integration as qe_integration,
 )
-from projectkoios.integrations.quantumespresso.pw.scf import (
-    projection as qe_projection,
+from projectkoios.integrations.quantumespresso.pw.scf.workflow.configuration import (
+    QePwScfWorkflowConfiguration,
 )
 from projectkoios.integrations.vasp.pw_dft_scf import (
     integration as vasp_integration,
 )
-from projectkoios.integrations.vasp.pw_dft_scf import (
-    projection as vasp_projection,
+from projectkoios.integrations.vasp.pw_dft_scf.workflow.configuration import (
+    VaspPwScfWorkflowConfiguration,
 )
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfWorkflowOutcome,
@@ -31,6 +31,9 @@ from projectkoios.simulations.dft.pw.scf.integration import (
 )
 from projectkoios.simulations.workflows.pw_dft_scf.cpn.workflow import (
     LocalPwDftScfWorkflow,
+)
+from tools.pw_dft_scf.configuration import (
+    ProviderPwDftScfWorkflowConfiguration,
 )
 from tools.pw_dft_scf.environment import (
     WorkflowRunnerEnvironment,
@@ -50,21 +53,20 @@ class DeclaredScfReplayRunner:
         replay = loaded.replay
         if replay is None:
             raise ValueError("calculation does not declare a replay artifact")
-        integration = self._integration(
-            integration_id=loaded.campaign.integration_id.value,
-            projection_profile_id=loaded.projection_profile_id,
-        )
+        integration = self._integration(loaded.workflow)
+        evaluation_id = replay.registration.evaluation_id
+        completed_task = replay.completion
         workflow = LocalPwDftScfWorkflow(
-            evaluation_id=replay.evaluation_id,
+            evaluation_id=evaluation_id,
             runtime=loaded.campaign.runtime,
         )
         handler = ReplayPwDftScfActionHandler(
             integration=integration,
             tasks=(
                 ReplayPwDftScfTask(
-                    evaluation_id=replay.evaluation_id,
-                    task_id=replay.task_id,
-                    output_artifact_id=replay.output_artifact_id,
+                    evaluation_id=evaluation_id,
+                    task_id=completed_task.task_id,
+                    output_artifact_id=completed_task.output_artifact_id,
                 ),
             ),
         )
@@ -81,30 +83,20 @@ class DeclaredScfReplayRunner:
 
     def _integration(
         self,
-        *,
-        integration_id: str,
-        projection_profile_id: str,
+        workflow: ProviderPwDftScfWorkflowConfiguration,
     ) -> PwDftScfIntegration:
-        """Construct one integration from the reviewed source-controlled set."""
-        if integration_id == qe_projection.QE_SCF_INTEGRATION_ID.value:
+        """Construct the integration owned by the concrete provider subtype."""
+        if type(workflow) is QePwScfWorkflowConfiguration:
             return qe_integration.QePwDftScfIntegration(
                 artifact_root=self.artifact_root,
-                projection_configuration=(
-                    self.environment.loader.qe_projection_configuration(
-                        projection_profile_id
-                    )
-                ),
+                configuration=self.environment.configuration.qe_configuration,
             )
-        if integration_id == vasp_projection.VASP_SCF_INTEGRATION_ID.value:
+        if type(workflow) is VaspPwScfWorkflowConfiguration:
             return vasp_integration.VaspScfIntegration(
                 artifact_root=self.artifact_root,
-                projection_configuration=(
-                    self.environment.loader.vasp_projection_configuration(
-                        projection_profile_id
-                    )
-                ),
+                configuration=self.environment.configuration.vasp_configuration,
             )
-        raise ValueError(f"unsupported integration: {integration_id}")
+        raise TypeError("unsupported provider workflow configuration")
 
 
 @dataclass(frozen=True, slots=True)

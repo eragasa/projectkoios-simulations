@@ -4,7 +4,7 @@ import unittest
 
 import pytest
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.workflows.pw_dft_scf.convergence.base import (
     PwDftScfConvergenceCoordinate,
     PwDftScfEnergyObservation,
@@ -136,7 +136,7 @@ def _evidence(*, reverse: bool = False) -> PwDftScfConvergenceReplayEvidence:
         extension = tuple(reversed(extension))
     return PwDftScfConvergenceReplayEvidence(
         evidence_id="synthetic-qe-grid-replay",
-        integration_id=CalculatorIntegrationId("quantum-espresso"),
+        integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         policy=PwDftScfConvergencePolicy(
             tolerance_mev_per_atom=1.0,
             required_consecutive_deltas=2,

@@ -2,7 +2,7 @@
 
 This directory retains the exact SCF and bands input bytes from one explicitly
 authorized local Quantum ESPRESSO 7.5 software-integration run. Both phases were
-projected from the canonical neutral `Si.primitive` lattice-vector order. Tests
+prepared from the canonical neutral `Si.primitive` lattice-vector order. Tests
 and normal example use must not execute these files.
 
 ## Maintained route

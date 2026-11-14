@@ -1,4 +1,4 @@
-"""Resolve exact pseudopotential identities from an explicit local library."""
+"""Resolve exact plane-wave DFT pseudopotentials from a local library."""
 
 from __future__ import annotations
 
@@ -6,7 +6,9 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
-from projectkoios.simulations.dft.pseudopotential.model import PseudopotentialFile
+from projectkoios.simulations.dft.pseudopotential.model import (
+    DftPwPseudopotential,
+)
 
 
 class PseudopotentialNotFoundError(LookupError):
@@ -19,12 +21,11 @@ class PseudopotentialIntegrityError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class PseudopotentialLibrary:
-    """Discover exact pseudopotential requirements beneath one explicit root.
+    """Resolve one exact pseudopotential path beneath an explicit local root.
 
-    The library supplies deployment locations only. Scientific code must provide a
-    complete :class:`PseudopotentialFile` requirement, including metadata, filename,
-    byte size, and SHA-256. Resolution never chooses a pseudopotential by element,
-    filename, or library ordering.
+    Resolution never chooses a pseudopotential by element, filename, or library
+    ordering. The caller supplies the complete artifact identity; this object
+    returns only a verified local path.
     """
 
     root: Path
@@ -37,19 +38,19 @@ class PseudopotentialLibrary:
         if self.root.is_symlink() or not self.root.is_dir():
             raise ValueError("root must be an existing nonsymlink directory")
 
-    def resolve(self, required: PseudopotentialFile) -> Path:
-        """Return a deterministic local path whose bytes match ``required``."""
-        if not isinstance(required, PseudopotentialFile):
-            raise TypeError("required must inherit from PseudopotentialFile")
+    def resolve(self, pseudopotential: DftPwPseudopotential) -> Path:
+        """Return a verified local path for one exact pseudopotential."""
+        if not isinstance(pseudopotential, DftPwPseudopotential):
+            raise TypeError("pseudopotential must be a DftPwPseudopotential")
         if self.root.is_symlink() or not self.root.is_dir():
             raise PseudopotentialNotFoundError(
                 f"pseudopotential library root is unavailable: {self.root}"
             )
-        candidates = tuple(sorted(self.root.rglob(required.filename)))
+        candidates = tuple(sorted(self.root.rglob(pseudopotential.filename)))
         verified = tuple(
             path
             for path in candidates
-            if _matches_required_artifact(self.root, path, required)
+            if _matches_required_artifact(self.root, path, pseudopotential)
         )
         if verified:
             return verified[0]
@@ -57,20 +58,20 @@ class PseudopotentialLibrary:
             raise PseudopotentialIntegrityError(
                 "files with the required pseudopotential filename were found, but "
                 "none matched its byte size and SHA-256: "
-                f"{required.filename} beneath {self.root}"
+                f"{pseudopotential.filename} beneath {self.root}"
             )
         raise PseudopotentialNotFoundError(
             "required pseudopotential filename is unavailable beneath the library: "
-            f"{required.filename} beneath {self.root}"
+            f"{pseudopotential.filename} beneath {self.root}"
         )
 
 
 def _matches_required_artifact(
     root: Path,
     path: Path,
-    required: PseudopotentialFile,
+    required: DftPwPseudopotential,
 ) -> bool:
-    current = path
+    current = path.parent
     while current != root:
         if current.is_symlink():
             return False

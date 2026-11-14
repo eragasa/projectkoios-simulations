@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 
 _IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -51,14 +51,14 @@ class PwDftScfRequestReference(PwDftScfObject):
 class PwDftScfNativeArtifact(PwDftScfObject):
     """Identify the retained calculator-native output underlying an observation."""
 
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     artifact_id: str
     sha256: str
     byte_size: int
 
     def __post_init__(self) -> None:
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if not self.artifact_id or self.artifact_id != self.artifact_id.strip():
             raise ValueError("artifact_id must be nonempty and stripped")
         if type(self.sha256) is not str or not _SHA256.fullmatch(self.sha256):

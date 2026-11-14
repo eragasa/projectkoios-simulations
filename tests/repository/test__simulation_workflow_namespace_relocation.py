@@ -18,14 +18,39 @@ NEW_DOCS = "docs/architecture/projectkoios/simulations/workflows"
 FIXTURE = "tests/fixtures/pw_dft_scf/qe-retained-convergence-normalized.json"
 FIXTURE_SHA256 = "ff751aa7aeccc467886ec74979c7b2a92cdc645c83e4917e460bee36db6361d3"
 EVOLVED_SOURCE_AFTER_RELOCATION = frozenset(
-    {"pw_dft_relaxation/composition.py", "pw_dft_scf/recipe.py"}
+    {
+        "pw_dft_relaxation/composition.py",
+        "pw_dft_relaxation/workflow/base.py",
+        "pw_dft_relaxation/workflow/definition.py",
+        "pw_dft_scf/comparison.py",
+        "pw_dft_scf/configuration.py",
+        "pw_dft_scf/convergence/assessment.py",
+        "pw_dft_scf/convergence/comparison.py",
+        "pw_dft_scf/convergence/controller.py",
+        "pw_dft_scf/convergence/policy.py",
+        "pw_dft_scf/convergence/replay/evidence.py",
+        "pw_dft_scf/convergence/replay/request.py",
+        "pw_dft_scf/convergence/replay/result.py",
+        "pw_dft_scf/recipe.py",
+        "pw_dft_scf/workflow/facade.py",
+    }
 )
 EVOLVED_TESTS_AFTER_RELOCATION = frozenset(
     {
         "pw_dft_relaxation/composition/test__PwDftRelaxationComposer.py",
+        "pw_dft_scf/comparison/test__PwDftScfComparator.py",
+        "pw_dft_scf/convergence/comparison/test__PwDftScfConvergenceComparator.py",
+        "pw_dft_scf/replay/test__PwDftScfConvergenceReplayActionizer.py",
+        "pw_dft_scf/replay/test__retained_qe_evidence.py",
         "pw_dft_scf/recipe/test__PwDftScfRecipe.py",
         "support.py",
     }
+)
+RETIRED_DOC_INDEXES_AFTER_RELOCATION = frozenset(
+    {"pw_dft_scf/recipe/PwDftScfCutoffConvergenceRecipe/index.md"}
+)
+ADDED_DOC_INDEXES_AFTER_RELOCATION = frozenset(
+    {"pw_dft_scf/recipe/PwDftScfEncutConvergenceRecipe/index.md"}
 )
 
 
@@ -170,6 +195,12 @@ def test_documentation_indexes_preserve_moved_node_inventory() -> None:
     assert len(old_indexes) == 54
     for old_path in old_indexes:
         relative = old_path.removeprefix(f"{OLD_DOCS}/")
+        if relative in RETIRED_DOC_INDEXES_AFTER_RELOCATION:
+            continue
+        new_path = REPOSITORY_ROOT / NEW_DOCS / relative
+        assert new_path.is_file(), relative
+        assert new_path.read_text(encoding="utf-8").strip(), relative
+    for relative in ADDED_DOC_INDEXES_AFTER_RELOCATION:
         new_path = REPOSITORY_ROOT / NEW_DOCS / relative
         assert new_path.is_file(), relative
         assert new_path.read_text(encoding="utf-8").strip(), relative

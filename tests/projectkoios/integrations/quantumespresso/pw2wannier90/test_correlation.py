@@ -10,8 +10,7 @@ import numpy as np
 import pytest
 
 from projectkoios.integrations.quantumespresso.pseudopotential import (
-    QePseudopotential,
-    QePseudopotentialFile,
+    QePwPseudopotential,
 )
 from projectkoios.integrations.quantumespresso.pw.data_extraction import (
     QePlaneWaveFrameExtractor,
@@ -28,6 +27,7 @@ from projectkoios.integrations.quantumespresso.pw2wannier90 import (
     QeWannier90UnkParser,
 )
 from projectkoios.physkit.units import PhysicalUnit
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 
 _BOHR_TO_ANGSTROM = 0.529177210903
 _EIGENVALUE_PAYLOAD = b"1 1 0.0\n"
@@ -91,16 +91,14 @@ def _qexsd() -> QeQexsdData:
     )
 
 
-def _pseudo() -> QePseudopotentialFile:
-    return QePseudopotentialFile(
-        pseudopotential=QePseudopotential(
-            symbol="Si",
-            exchange_correlation="PBE",
-            formalism="norm-conserving",
-            relativistic_treatment="scalar-relativistic",
-            valence_electrons=4,
-            upf_version="2.0.1",
-        ),
+def _pseudo() -> QePwPseudopotential:
+    return QePwPseudopotential(
+        symbol="Si",
+        exchange_correlation="PBE",
+        formalism="norm-conserving",
+        relativistic_treatment="scalar-relativistic",
+        valence_electrons=4,
+        calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         filename="Si.UPF",
         sha256="1" * 64,
         byte_size=100,

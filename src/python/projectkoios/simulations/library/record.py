@@ -5,8 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Self
+
+from projectkoios.simulations.serialization import BaseTypedRecord, SerializableValue
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _SIMULATION_ID = re.compile(r"[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z][A-Za-z0-9-]*)+")
@@ -22,7 +26,7 @@ class SimulationRepresentation(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class SimulationRecordReference:
+class SimulationRecordReference(BaseTypedRecord):
     """Identify exact canonical specification bytes without provenance expansion."""
 
     simulation_id: str
@@ -38,6 +42,51 @@ class SimulationRecordReference:
             self.schema_version,
             self.byte_size,
             self.sha256,
+        )
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        return {
+            "byte_size": self.byte_size,
+            "representation": self.representation.value,
+            "schema_version": self.schema_version,
+            "sha256": self.sha256,
+            "simulation_id": self.simulation_id,
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> Self:
+        if set(values) != {
+            "byte_size",
+            "representation",
+            "schema_version",
+            "sha256",
+            "simulation_id",
+        }:
+            raise ValueError("simulation-record reference fields do not match")
+        byte_size = values["byte_size"]
+        representation = values["representation"]
+        schema_version = values["schema_version"]
+        sha256 = values["sha256"]
+        simulation_id = values["simulation_id"]
+        if type(byte_size) is not int:
+            raise TypeError("byte_size must be a built-in integer")
+        if type(representation) is not str:
+            raise TypeError("representation must be a built-in string")
+        if type(schema_version) is not int:
+            raise TypeError("schema_version must be a built-in integer")
+        if type(sha256) is not str:
+            raise TypeError("sha256 must be a built-in string")
+        if type(simulation_id) is not str:
+            raise TypeError("simulation_id must be a built-in string")
+        return cls(
+            simulation_id=simulation_id,
+            representation=SimulationRepresentation(representation),
+            schema_version=schema_version,
+            byte_size=byte_size,
+            sha256=sha256,
         )
 
 

@@ -57,9 +57,9 @@ ambiguity; exact lookup requires the complete record.
 ## Exact dependencies
 
 A simulation payload references a complete `StructureRecord` and complete
-`PseudopotentialFile` identities, not only friendly IDs, chemical formulas,
+`DftPwPseudopotential` identities, not only friendly IDs, chemical formulas,
 filenames, or local paths. Consequently, changing a structure or
-pseudopotential requirement changes the simulation payload and its SHA-256.
+pseudopotential declaration changes the simulation payload and its SHA-256.
 
 The payload explicitly records `delta_n_electrons` even when it is zero.
 Positive values mean electrons added relative to the neutral electron count for

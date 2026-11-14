@@ -4,7 +4,7 @@ The mathematical convention, special-point coordinates, and path topologies
 implemented by this package come from Appendix A of Setyawan and Curtarolo,
 Computational Materials Science 49 (2010) 299--312,
 https://doi.org/10.1016/j.commatsci.2010.05.010. The Python implementation,
-record architecture, validation, basis binding, tests, and provider projections
+record architecture, validation, basis binding, tests, and provider translations
 are Project Koios work; they are not source code transferred from the paper's
 authors or from AFLOW.
 

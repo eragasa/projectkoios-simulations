@@ -26,14 +26,13 @@ The bounded architecture council converged on these version-one boundaries:
 - a specification stores one complete `StructureRecord`, but not duplicate
   `UnitCell` bytes;
 - `SimulationResolution` supplies the matching verified `StructureResolution`
-  and ordered exact `PseudopotentialFile` requirements to calculator-input
+  and ordered exact `DftPwPseudopotential` declarations to calculator-input
   translators, without requiring machine-local deployment paths;
-- the existing `PseudopotentialFile` and byte-verifying
-  `PseudopotentialLibrary` remain the one exact pseudopotential dependency and
-  resolver rather than gaining a parallel record hierarchy;
-- `PseudopotentialFile` includes an explicit protected-core artifact format and
-  format version where required, so translation never guesses UPF versus VASP
-  POTCAR semantics from a filename or provider subtype;
+- `DftPwPseudopotential` combines the plane-wave DFT parameterization with exact
+  calculator, basename, byte-size, and SHA-256 identity;
+- `PseudopotentialLibrary` resolves one complete declaration to a verified local
+  path, while provider-specific values such as `QePwPseudopotential` retain that
+  deployment path without a requirements wrapper;
 - calculation stage leaves shared `PwDftSimulation`; the enclosing SCF or
   relaxation specification and relaxation scope own it exactly once;
 - canonical neutral spin intent represents unpolarized, collinear,
@@ -44,10 +43,10 @@ The bounded architecture council converged on these version-one boundaries:
   `SimulationRecord`, even when that record is not persisted in a catalog.
 
 The schema, specification codecs and records, request replacement, derived
-identities, and projector return types landed atomically. Projectors construct
-source references from exact canonical specifications rather than placeholder
-digests. Manifest-backed resolution and removal of tool-side scientific
-reconstruction are now implemented.
+identities, and prepared-input return types landed atomically. Input preparers
+construct source references from exact canonical specifications rather than
+placeholder digests. Manifest-backed resolution and removal of tool-side
+scientific reconstruction are now implemented.
 
 ## Specification locations
 
@@ -130,8 +129,8 @@ Resolution must proceed in this order:
 8. return an immutable `SimulationResolution`.
 
 Dependency verification consumes a caller-supplied neutral structure library.
-Exact `PseudopotentialFile` requirements are authenticated inside the canonical
-simulation bytes but remain unresolved machine-local external requirements.
+Exact `DftPwPseudopotential` declarations are authenticated inside the canonical
+simulation bytes while machine-local paths remain provider deployment state.
 `SimulationLibraryManifestLoader` additionally requires caller-supplied manifest
 byte size and SHA-256 before parsing. The simulation library does not search
 arbitrary filesystem roots or substitute a record that merely has the same
@@ -150,9 +149,8 @@ external-input identities, byte sizes, SHA-256 values, and provenance. It
 contains no QE or VASP-native model object.
 
 QE, VASP, and other outward integrations remain responsible for translating a
-neutral request into their native files and creating this neutral record. The
-current Python APIs call that translation an “input projection”; new
-architecture prose uses “calculator-input translation” or “input rendering.” A
+neutral request into their native files and creating this neutral record.
+Current Python APIs expose input preparation or assembly at this boundary. A
 simulation record cannot reference or import an integration type, and
 machine-local executable and pseudopotential roots remain injected deployment
 configuration.

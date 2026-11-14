@@ -1,0 +1,19 @@
+{
+  "comparison_id": "silicon-qe-minus-vasp",
+  "input_alignment_id": "silicon-scf-input-alignment-v1",
+  "left_alignment": {
+    "kind": "explicit-reference",
+    "qualification": "QE UPF-header reference; not a matched isolated-atom result.",
+    "reference_energy_ev_per_atom": -149.96614065567152,
+    "reference_id": "qe-upf-total-psenergy"
+  },
+  "left_campaign": "../campaigns/qe-single.json",
+  "right_alignment": {
+    "kind": "native",
+    "qualification": null,
+    "reference_energy_ev_per_atom": 0.0,
+    "reference_id": null
+  },
+  "right_campaign": "../campaigns/vasp-single.json",
+  "schema_version": 1
+}

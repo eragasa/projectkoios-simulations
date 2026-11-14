@@ -17,7 +17,7 @@ from projectkoios.physkit.units import (
     Unitless,
     VectorQuantity,
 )
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import (
     CalculatorInputArtifact,
     CalculatorInputRecord,
@@ -37,7 +37,7 @@ from tests.projectkoios.simulations.dft.pw.support import silicon_structure_reso
 
 
 def _input_record(
-    integration_id: CalculatorIntegrationId,
+    integration_id: CalculatorIntegrationEnum,
     request: PwDftRelaxationRequest,
 ) -> CalculatorInputRecord:
     content = b"relaxation input\n"
@@ -60,7 +60,6 @@ def _input_record(
             ),
         ),
         external_requirements=(),
-        mappings=(),
         preparation_operation="test.render",
         preparation_version="1",
     )
@@ -91,7 +90,7 @@ def _final_cell(starting: UnitCell, lattice_scale: float = 1.0) -> UnitCell:
 
 def _observation(
     final_cell: UnitCell,
-    integration_id: CalculatorIntegrationId,
+    integration_id: CalculatorIntegrationEnum,
     cell_converged: bool | None,
     stress_tensor: StressTensor | None = None,
 ) -> PwDftRelaxationObservation:
@@ -120,7 +119,7 @@ def _observation(
 
 def test_fixed_cell_result_preserves_lattice_and_allows_position_changes() -> None:
     request = silicon_relaxation_request(PwDftRelaxationScope.ATOMIC_POSITIONS)
-    integration_id = CalculatorIntegrationId("quantum-espresso")
+    integration_id = CalculatorIntegrationEnum.QUANTUM_ESPRESSO
     starting_structure = silicon_structure_resolution()
 
     result = PwDftRelaxationResult(
@@ -140,7 +139,7 @@ def test_fixed_cell_result_preserves_lattice_and_allows_position_changes() -> No
 
 def test_observation_identity_canonicalizes_stress_to_si_tension_positive() -> None:
     request = silicon_relaxation_request(PwDftRelaxationScope.ATOMIC_POSITIONS)
-    integration_id = CalculatorIntegrationId("quantum-espresso")
+    integration_id = CalculatorIntegrationEnum.QUANTUM_ESPRESSO
     starting_structure = silicon_structure_resolution()
     native_stress = StressTensor(
         components=MatrixQuantity(
@@ -179,7 +178,7 @@ def test_observation_identity_canonicalizes_stress_to_si_tension_positive() -> N
 
 def test_fixed_cell_result_rejects_lattice_change() -> None:
     request = silicon_relaxation_request(PwDftRelaxationScope.ATOMIC_POSITIONS)
-    integration_id = CalculatorIntegrationId("quantum-espresso")
+    integration_id = CalculatorIntegrationEnum.QUANTUM_ESPRESSO
     starting_structure = silicon_structure_resolution()
 
     with pytest.raises(ValueError, match="preserve lattice parameter"):

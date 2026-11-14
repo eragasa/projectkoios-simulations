@@ -1,6 +1,6 @@
 # `PwDftRelaxationIntegration`
 
-Project common relaxation intent into one backend's native input model.
+Prepare one calculator integration's native input from common relaxation intent.
 
 ## Members
 

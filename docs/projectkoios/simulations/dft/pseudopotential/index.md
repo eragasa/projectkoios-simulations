@@ -1,15 +1,8 @@
-# `projectkoios.simulations.dft.pseudopotential`
+# Plane-wave DFT pseudopotentials
 
-Calculator-neutral pseudopotential identity and deployment-resolution package.
+This package owns exact plane-wave DFT pseudopotential declarations and local byte resolution.
 
-## Modules
+- `model` defines [`DftPwPseudopotential`](DftPwPseudopotential/index.md) and `RelativisticTreatmentEnum`.
+- `library` defines [`PseudopotentialLibrary`](library/PseudopotentialLibrary/index.md), which resolves one caller-selected exact identity to a verified machine-local path.
 
-- `model` defines [`Pseudopotential`](Pseudopotential/index.md),
-  `PseudopotentialArtifactFormat`, and
-  [`PseudopotentialFile`](PseudopotentialFile/index.md).
-- [`library`](library/index.md) locates machine-local files matching complete
-  caller-owned `PseudopotentialFile` identities.
-
-Scientific code chooses the complete pseudopotential requirement. The library
-only locates and verifies its exact bytes; it does not select by element or
-family, download artifacts, or grant calculator authority.
+The declaration combines scientific parameterization metadata with exact filename, byte-size, SHA-256, and DFT-calculator identity. Provider integrations may specialize it with local deployment state. Collection membership, recommended cutoffs, input assembly, and scientific acceptance remain separate concerns.

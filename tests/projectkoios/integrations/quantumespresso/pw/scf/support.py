@@ -4,18 +4,14 @@ import hashlib
 from pathlib import Path
 
 from projectkoios.integrations.quantumespresso.pseudopotential import (
-    QePseudopotential,
-    QePseudopotentialFile,
+    QePwPseudopotential,
 )
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import (
     CalculatorExternalInputRequirement,
     CalculatorInputArtifact,
     CalculatorInputRecord,
     CalculatorInputSourceReference,
-)
-from projectkoios.simulations.dft.pseudopotential.library import (
-    PseudopotentialLibrary,
 )
 
 EXPECTED_PROGRAM_VERSION = "7.5"
@@ -55,7 +51,7 @@ def qe_prepared_input() -> CalculatorInputRecord:
     content = (
         b"&CONTROL\n calculation = 'scf'\n pseudo_dir = './'\n outdir = './tmp/'\n/\n"
     )
-    pseudopotential = qe_pseudopotential_file()
+    pseudopotential = qe_pseudopotential()
     return CalculatorInputRecord(
         input_id="Si.QE.PreparedInput",
         schema_version=1,
@@ -66,7 +62,7 @@ def qe_prepared_input() -> CalculatorInputRecord:
             byte_size=100,
             sha256="1" * 64,
         ),
-        integration_id=CalculatorIntegrationId("quantum-espresso"),
+        integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         calculator_name="Quantum ESPRESSO pw.x",
         calculator_version_constraint=">=7.5,<8",
         representation="quantum-espresso-pw-input",
@@ -85,37 +81,29 @@ def qe_prepared_input() -> CalculatorInputRecord:
                 role="pseudopotential",
                 stable_id=f"Si.{pseudopotential.sha256}",
                 filename=pseudopotential.filename,
-                format="upf;version=2.0.1",
+                format="upf",
                 byte_size=pseudopotential.byte_size,
                 sha256=pseudopotential.sha256,
                 provenance="canonical-simulation-specification:" + "1" * 64,
                 element_symbol="Si",
             ),
         ),
-        mappings=(),
         preparation_operation="projectkoios.qe.pw.scf.prepare",
         preparation_version="1",
     )
 
 
-def qe_pseudopotential_file() -> QePseudopotentialFile:
+def qe_pseudopotential(path: Path | None = None) -> QePwPseudopotential:
     content = b"expected pseudopotential"
-    return QePseudopotentialFile(
-        pseudopotential=QePseudopotential(
-            symbol="Si",
-            exchange_correlation="PBE",
-            formalism="ONCVPSP",
-            relativistic_treatment="scalar-relativistic",
-            valence_electrons=4,
-            upf_version="2.0.1",
-        ),
+    return QePwPseudopotential(
+        symbol="Si",
+        exchange_correlation="PBE",
+        formalism="ONCVPSP",
+        relativistic_treatment="scalar-relativistic",
+        valence_electrons=4,
+        calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         filename="Si.upf",
         sha256=hashlib.sha256(content).hexdigest(),
         byte_size=len(content),
+        path=path,
     )
-
-
-def qe_library(root: Path) -> PseudopotentialLibrary:
-    library_root = root / "repository"
-    library_root.mkdir(exist_ok=True)
-    return PseudopotentialLibrary(library_root)

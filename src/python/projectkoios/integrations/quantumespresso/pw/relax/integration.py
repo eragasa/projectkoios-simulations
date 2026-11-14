@@ -4,18 +4,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from projectkoios.integrations.quantumespresso.pw.relax.configuration import (  # noqa: E501
-    QeRelaxProjectionConfiguration,
+from projectkoios.integrations.quantumespresso.pw.relax.assembly import (
+    QePwRelaxInputAssembler,
 )
-from projectkoios.integrations.quantumespresso.pw.relax.projection import (  # noqa: E501
-    QeRelaxInputProjector,
+from projectkoios.integrations.quantumespresso.pw.relax.configuration import (
+    QePwRelaxConfiguration,
 )
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.integrations.quantumespresso.pw.relaxation.assembly import (
+    QePwRelaxationInputPreparer,
+)
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.dft.pw.relaxation.base import PwDftRelaxationScope
 from projectkoios.simulations.dft.pw.relaxation.capabilities import (
-    PW_DFT_RELAXATION_BACKEND_DESCRIPTIONS,
-    PwDftRelaxationBackendDescription,
+    PW_DFT_RELAXATION_INTEGRATION_DESCRIPTIONS,
+    PwDftRelaxationIntegrationDescription,
 )
 from projectkoios.simulations.dft.pw.relaxation.integration import (
     PwDftRelaxationIntegration,
@@ -28,31 +31,42 @@ from projectkoios.simulations.structure import StructureResolution
 class QePwRelaxIntegration(PwDftRelaxationIntegration):
     """Implement the calculator-neutral fixed-cell relaxation contract."""
 
-    configuration: QeRelaxProjectionConfiguration
+    configuration: QePwRelaxConfiguration
 
     def __post_init__(self) -> None:
-        if type(self.configuration) is not QeRelaxProjectionConfiguration:
-            raise TypeError("configuration must be a QeRelaxProjectionConfiguration")
+        if type(self.configuration) is not QePwRelaxConfiguration:
+            raise TypeError("configuration must be a QePwRelaxConfiguration")
 
     @property
-    def description(self) -> PwDftRelaxationBackendDescription:
-        """Return the reviewed QE backend description."""
+    def description(self) -> PwDftRelaxationIntegrationDescription:
+        """Return the reviewed QE integration description."""
         matches = tuple(
             item
-            for item in PW_DFT_RELAXATION_BACKEND_DESCRIPTIONS
-            if item.integration_id == CalculatorIntegrationId("quantum-espresso")
+            for item in PW_DFT_RELAXATION_INTEGRATION_DESCRIPTIONS
+            if item.integration_id is CalculatorIntegrationEnum.QUANTUM_ESPRESSO
         )
         if len(matches) != 1:
-            raise RuntimeError("QE relaxation backend description is not unique")
+            raise RuntimeError("QE relaxation integration description is not unique")
         return replace(
             matches[0],
             supported_scopes=(PwDftRelaxationScope.ATOMIC_POSITIONS,),
         )
 
-    def project(
+    def prepare(
         self,
         request: PwDftRelaxationRequest,
         structure: StructureResolution,
     ) -> CalculatorInputRecord:
         """Return exact prepared fixed-cell QE input."""
-        return QeRelaxInputProjector(self.configuration).project(request, structure)
+        assembler = QePwRelaxInputAssembler(
+            specification=request.specification,
+            structure=structure,
+            configuration=self.configuration,
+        )
+        input_file = assembler.assemble()
+        return QePwRelaxationInputPreparer(
+            specification=request.specification,
+            input_file=input_file,
+            configuration=self.configuration,
+            lattice_vector_options=None,
+        ).prepare()

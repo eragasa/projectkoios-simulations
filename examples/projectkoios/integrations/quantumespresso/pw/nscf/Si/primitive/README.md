@@ -34,13 +34,13 @@ The configuration is extracted into immutable typed records, an NSCF control
 block, and common QE `pw.x` cards before rendering.
 
 [`calculation.template.toml`](calculation.template.toml) records the complete
-schema and the identities already known. Its `/replace/with/` paths and all-zero
-parent-manifest identity are explicit placeholders; the template is not a
-runnable calculation declaration. A materialized configuration must replace
-every placeholder with the matching SCF output, saved-state manifest, local
-resource paths, and observed identities. An unrelated SCF state must not be
-substituted silently. Configuration content cannot grant calculator-execution
-authority.
+schema and the identities already known. Its explicit `~/...` operator paths
+and all-zero parent-manifest identity remain placeholders; the structure path
+now resolves to the retained immutable silicon structure. The template is not a
+runnable calculation declaration. A materialized configuration must bind the
+matching SCF output, saved-state manifest, local resources, and observed
+identities. An unrelated SCF state must not be substituted silently.
+Configuration content cannot grant calculator-execution authority.
 
 ## Boundaries
 

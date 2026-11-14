@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import math
-import re
+from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from types import MappingProxyType
+from typing import Self
 
 from projectkoios.simulations.dft.pw.scf.base import PwDftScfObject
 from projectkoios.simulations.dft.pw.scf.request import PwDftScfRequest
+from projectkoios.simulations.serialization import BaseTypedRecord, SerializableValue
+from projectkoios.simulations.typing import StrWireEnum
 from projectkoios.simulations.workflows.pw_dft_scf.convergence.base import (
     PwDftScfConvergenceCoordinate,
 )
@@ -15,7 +20,297 @@ from projectkoios.simulations.workflows.pw_dft_scf.convergence.policy import (
     PwDftScfConvergencePolicy,
 )
 
-_IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+class PwDftScfCampaignEnum(StrWireEnum):
+    """Identify one closed SCF campaign declaration on the JSON wire."""
+
+    SINGLE = "single"
+    KPOINT = "kpoint"
+    ENCUT = "encut"
+    GRID = "grid"
+
+
+class PwDftScfCampaignPlan(PwDftScfObject, BaseTypedRecord, ABC):
+    """Bind one declared SCF campaign to an exact base request."""
+
+    __slots__ = ()
+
+    @abstractmethod
+    def bind(self, base_request: PwDftScfRequest) -> PwDftScfRecipe:
+        """Bind this plan to one exact calculator-neutral base request."""
+
+
+@dataclass(frozen=True, slots=True)
+class PwDftScfSingleCalculation(PwDftScfCampaignPlan):
+    """Declare one SCF calculation without a convergence search."""
+
+    campaign_id: str
+
+    def __post_init__(self) -> None:
+        _validate_campaign_id(self.campaign_id)
+
+    def bind(self, base_request: PwDftScfRequest) -> PwDftScfRecipe:
+        return PwDftScfSingleCalculationRecipe(
+            campaign_id=self.campaign_id,
+            base_request=base_request,
+        )
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        return {
+            "campaign_id": self.campaign_id,
+            "kind": PwDftScfCampaignEnum.SINGLE.to_wire(),
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> Self:
+        if set(values) != {"campaign_id", "kind"}:
+            raise ValueError("single-calculation fields do not match")
+        campaign_id = values["campaign_id"]
+        kind = values["kind"]
+        if type(campaign_id) is not str:
+            raise TypeError("campaign_id must be a built-in string")
+        if type(kind) is not str:
+            raise TypeError("kind must be a built-in string")
+        if PwDftScfCampaignEnum.from_wire(kind) is not PwDftScfCampaignEnum.SINGLE:
+            raise ValueError("kind must identify a single calculation")
+        return cls(campaign_id=campaign_id)
+
+
+@dataclass(frozen=True, slots=True)
+class PwDftScfKpointConvergence(PwDftScfCampaignPlan):
+    """Declare a cubic k-point convergence study."""
+
+    campaign_id: str
+    mesh_densities: tuple[int, ...]
+    policy: PwDftScfConvergencePolicy
+
+    def __post_init__(self) -> None:
+        _validate_campaign_id(self.campaign_id)
+        _validate_axis(self.mesh_densities, "mesh_densities")
+        if any(type(value) is not int for value in self.mesh_densities):
+            raise TypeError("mesh_densities must contain integers")
+        if type(self.policy) is not PwDftScfConvergencePolicy:
+            raise TypeError("policy must be a PwDftScfConvergencePolicy")
+
+    def bind(self, base_request: PwDftScfRequest) -> PwDftScfRecipe:
+        return PwDftScfKpointConvergenceRecipe(
+            campaign_id=self.campaign_id,
+            base_request=base_request,
+            mesh_densities=self.mesh_densities,
+            policy=self.policy,
+        )
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        return {
+            "campaign_id": self.campaign_id,
+            "kind": PwDftScfCampaignEnum.KPOINT.to_wire(),
+            "mesh_densities": self.mesh_densities,
+            "policy": self.policy.to_dict(),
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> Self:
+        if set(values) != {"campaign_id", "kind", "mesh_densities", "policy"}:
+            raise ValueError("k-point convergence fields do not match")
+        campaign_id = values["campaign_id"]
+        kind = values["kind"]
+        mesh_densities = values["mesh_densities"]
+        policy = values["policy"]
+        if type(campaign_id) is not str:
+            raise TypeError("campaign_id must be a built-in string")
+        if type(kind) is not str:
+            raise TypeError("kind must be a built-in string")
+        if PwDftScfCampaignEnum.from_wire(kind) is not PwDftScfCampaignEnum.KPOINT:
+            raise ValueError("kind must identify k-point convergence")
+        if not isinstance(mesh_densities, list):
+            raise TypeError("mesh_densities must be a list")
+        typed_mesh_densities: list[int] = []
+        for value in mesh_densities:
+            if type(value) is not int:
+                raise TypeError("mesh_densities must contain built-in integers")
+            typed_mesh_densities.append(value)
+        if not isinstance(policy, Mapping):
+            raise TypeError("policy must be a mapping")
+        return cls(
+            campaign_id=campaign_id,
+            mesh_densities=tuple(typed_mesh_densities),
+            policy=PwDftScfConvergencePolicy.from_dict(policy),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PwDftScfEncutConvergence(PwDftScfCampaignPlan):
+    """Declare a wavefunction-cutoff convergence study."""
+
+    campaign_id: str
+    wavefunction_cutoffs_ev: tuple[float, ...]
+    policy: PwDftScfConvergencePolicy
+
+    def __post_init__(self) -> None:
+        _validate_campaign_id(self.campaign_id)
+        _validate_axis(self.wavefunction_cutoffs_ev, "wavefunction_cutoffs_ev")
+        if any(type(value) is not float for value in self.wavefunction_cutoffs_ev):
+            raise TypeError("wavefunction_cutoffs_ev must contain floats")
+        if type(self.policy) is not PwDftScfConvergencePolicy:
+            raise TypeError("policy must be a PwDftScfConvergencePolicy")
+
+    def bind(self, base_request: PwDftScfRequest) -> PwDftScfRecipe:
+        return PwDftScfEncutConvergenceRecipe(
+            campaign_id=self.campaign_id,
+            base_request=base_request,
+            wavefunction_cutoffs_ev=self.wavefunction_cutoffs_ev,
+            policy=self.policy,
+        )
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        return {
+            "campaign_id": self.campaign_id,
+            "kind": PwDftScfCampaignEnum.ENCUT.to_wire(),
+            "policy": self.policy.to_dict(),
+            "wavefunction_cutoffs_ev": self.wavefunction_cutoffs_ev,
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> Self:
+        if set(values) != {
+            "campaign_id",
+            "kind",
+            "policy",
+            "wavefunction_cutoffs_ev",
+        }:
+            raise ValueError("ENCUT convergence fields do not match")
+        campaign_id = values["campaign_id"]
+        kind = values["kind"]
+        policy = values["policy"]
+        wavefunction_cutoffs_ev = values["wavefunction_cutoffs_ev"]
+        if type(campaign_id) is not str:
+            raise TypeError("campaign_id must be a built-in string")
+        if type(kind) is not str:
+            raise TypeError("kind must be a built-in string")
+        if PwDftScfCampaignEnum.from_wire(kind) is not PwDftScfCampaignEnum.ENCUT:
+            raise ValueError("kind must identify ENCUT convergence")
+        if not isinstance(wavefunction_cutoffs_ev, list):
+            raise TypeError("wavefunction_cutoffs_ev must be a list")
+        typed_wavefunction_cutoffs_ev: list[float] = []
+        for value in wavefunction_cutoffs_ev:
+            if type(value) is not float:
+                raise TypeError("wavefunction_cutoffs_ev must contain built-in floats")
+            typed_wavefunction_cutoffs_ev.append(value)
+        if not isinstance(policy, Mapping):
+            raise TypeError("policy must be a mapping")
+        return cls(
+            campaign_id=campaign_id,
+            wavefunction_cutoffs_ev=tuple(typed_wavefunction_cutoffs_ev),
+            policy=PwDftScfConvergencePolicy.from_dict(policy),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PwDftScfConvergenceGrid(PwDftScfCampaignPlan):
+    """Declare a joint k-point and wavefunction-cutoff convergence grid."""
+
+    campaign_id: str
+    mesh_densities: tuple[int, ...]
+    wavefunction_cutoffs_ev: tuple[float, ...]
+    policy: PwDftScfConvergencePolicy
+
+    def __post_init__(self) -> None:
+        _validate_campaign_id(self.campaign_id)
+        _validate_axis(self.mesh_densities, "mesh_densities")
+        if any(type(value) is not int for value in self.mesh_densities):
+            raise TypeError("mesh_densities must contain integers")
+        _validate_axis(self.wavefunction_cutoffs_ev, "wavefunction_cutoffs_ev")
+        if any(type(value) is not float for value in self.wavefunction_cutoffs_ev):
+            raise TypeError("wavefunction_cutoffs_ev must contain floats")
+        if type(self.policy) is not PwDftScfConvergencePolicy:
+            raise TypeError("policy must be a PwDftScfConvergencePolicy")
+
+    def bind(self, base_request: PwDftScfRequest) -> PwDftScfRecipe:
+        return PwDftScfGridConvergenceRecipe(
+            campaign_id=self.campaign_id,
+            base_request=base_request,
+            mesh_densities=self.mesh_densities,
+            wavefunction_cutoffs_ev=self.wavefunction_cutoffs_ev,
+            policy=self.policy,
+        )
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        return {
+            "campaign_id": self.campaign_id,
+            "kind": PwDftScfCampaignEnum.GRID.to_wire(),
+            "mesh_densities": self.mesh_densities,
+            "policy": self.policy.to_dict(),
+            "wavefunction_cutoffs_ev": self.wavefunction_cutoffs_ev,
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> Self:
+        if set(values) != {
+            "campaign_id",
+            "kind",
+            "mesh_densities",
+            "policy",
+            "wavefunction_cutoffs_ev",
+        }:
+            raise ValueError("convergence-grid fields do not match")
+        campaign_id = values["campaign_id"]
+        kind = values["kind"]
+        mesh_densities = values["mesh_densities"]
+        policy = values["policy"]
+        wavefunction_cutoffs_ev = values["wavefunction_cutoffs_ev"]
+        if type(campaign_id) is not str:
+            raise TypeError("campaign_id must be a built-in string")
+        if type(kind) is not str:
+            raise TypeError("kind must be a built-in string")
+        if PwDftScfCampaignEnum.from_wire(kind) is not PwDftScfCampaignEnum.GRID:
+            raise ValueError("kind must identify a convergence grid")
+        if not isinstance(mesh_densities, list):
+            raise TypeError("mesh_densities must be a list")
+        typed_mesh_densities: list[int] = []
+        for value in mesh_densities:
+            if type(value) is not int:
+                raise TypeError("mesh_densities must contain built-in integers")
+            typed_mesh_densities.append(value)
+        if not isinstance(wavefunction_cutoffs_ev, list):
+            raise TypeError("wavefunction_cutoffs_ev must be a list")
+        typed_wavefunction_cutoffs_ev: list[float] = []
+        for value in wavefunction_cutoffs_ev:
+            if type(value) is not float:
+                raise TypeError("wavefunction_cutoffs_ev must contain built-in floats")
+            typed_wavefunction_cutoffs_ev.append(value)
+        if not isinstance(policy, Mapping):
+            raise TypeError("policy must be a mapping")
+        return cls(
+            campaign_id=campaign_id,
+            mesh_densities=tuple(typed_mesh_densities),
+            wavefunction_cutoffs_ev=tuple(typed_wavefunction_cutoffs_ev),
+            policy=PwDftScfConvergencePolicy.from_dict(policy),
+        )
+
+
+PwDftScfCampaignKind: Mapping[
+    PwDftScfCampaignEnum,
+    type[PwDftScfCampaignPlan],
+] = MappingProxyType(
+    {
+        PwDftScfCampaignEnum.SINGLE: PwDftScfSingleCalculation,
+        PwDftScfCampaignEnum.KPOINT: PwDftScfKpointConvergence,
+        PwDftScfCampaignEnum.ENCUT: PwDftScfEncutConvergence,
+        PwDftScfCampaignEnum.GRID: PwDftScfConvergenceGrid,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,10 +321,7 @@ class PwDftScfRecipe(PwDftScfObject):
     base_request: PwDftScfRequest
 
     def __post_init__(self) -> None:
-        if type(self.campaign_id) is not str or not _IDENTIFIER.fullmatch(
-            self.campaign_id
-        ):
-            raise ValueError("campaign_id must be a lowercase slug")
+        _validate_campaign_id(self.campaign_id)
         if type(self.base_request) is not PwDftScfRequest:
             raise TypeError("base_request must be a PwDftScfRequest")
 
@@ -95,7 +387,7 @@ class PwDftScfKpointConvergenceRecipe(PwDftScfRecipe):
 
 
 @dataclass(frozen=True, slots=True)
-class PwDftScfCutoffConvergenceRecipe(PwDftScfRecipe):
+class PwDftScfEncutConvergenceRecipe(PwDftScfRecipe):
     """Vary cutoff energy while holding a cubic k-point mesh fixed."""
 
     wavefunction_cutoffs_ev: tuple[float, ...]
@@ -145,6 +437,13 @@ class PwDftScfGridConvergenceRecipe(PwDftScfRecipe):
             for mesh in self.mesh_densities
             for cutoff in self.wavefunction_cutoffs_ev
         )
+
+
+def _validate_campaign_id(campaign_id: str) -> None:
+    if type(campaign_id) is not str:
+        raise TypeError("campaign_id must be a built-in string")
+    if campaign_id == "":
+        raise ValueError("campaign_id must be nonempty")
 
 
 def _cubic_mesh_density(mesh: tuple[int, int, int]) -> int:

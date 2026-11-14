@@ -133,7 +133,7 @@ class PwDftRelaxationResult:
                 {
                     "artifact_id": artifact.artifact_id,
                     "byte_size": artifact.byte_size,
-                    "integration_id": artifact.integration_id.value,
+                    "integration_id": artifact.integration_id.to_wire(),
                     "sha256": artifact.sha256,
                 }
                 for artifact in observation.native_artifacts

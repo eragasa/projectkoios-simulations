@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from projectkoios.integrations.vasp.pw_dft_scf.configuration import (
-    VaspScfProjectionConfiguration,
+    VaspPwScfConfiguration,
 )
 from projectkoios.integrations.vasp.pw_dft_scf.handler import (
     VaspPwDftScfActionHandler,
@@ -188,7 +188,7 @@ def _handler(
 ) -> VaspPwDftScfActionHandler:
     integration = VaspScfIntegration(
         artifact_root=root,
-        projection_configuration=VaspScfProjectionConfiguration(),
+        configuration=VaspPwScfConfiguration(),
     )
     request = CalculatorExecutionRequest(
         command=("/not/executed/vasp",),

@@ -5,17 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from projectkoios.integrations.quantumespresso.pseudopotential import (
+    QePwPseudopotential,
+)
 from projectkoios.integrations.quantumespresso.pw.execution import (
-    QeSimulationExecutor,
+    QePwSimulationExecutor,
 )
 from projectkoios.integrations.quantumespresso.pw.scf import (
     integration as qe_integration,
 )
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
-from projectkoios.simulations.dft.pseudopotential import PseudopotentialFile
-from projectkoios.simulations.dft.pseudopotential.library import (
-    PseudopotentialLibrary,
-)
 from projectkoios.simulations.dft.pw.scf.actions import (
     AnalyzePwDftScfOutput,
     RegisterPwDftScfTask,
@@ -43,8 +42,7 @@ class QePwDftScfTask(PwDftScfHandlerTask):
     """Bind one QE simulation and operator resources to workflow identities."""
 
     prepared_input: CalculatorInputRecord
-    pseudopotentials: tuple[PseudopotentialFile, ...]
-    pseudopotential_library: PseudopotentialLibrary
+    pseudopotentials: tuple[QePwPseudopotential, ...]
     executable: Path
     working_directory: Path
     timeout_seconds: float | None = None
@@ -56,12 +54,10 @@ class QePwDftScfTask(PwDftScfHandlerTask):
             raise TypeError("prepared_input must be a CalculatorInputRecord")
         if type(self.pseudopotentials) is not tuple or not self.pseudopotentials:
             raise ValueError("pseudopotentials must be a nonempty tuple")
-        if any(
-            not isinstance(item, PseudopotentialFile) for item in self.pseudopotentials
-        ):
-            raise TypeError("pseudopotentials must contain PseudopotentialFile values")
-        if type(self.pseudopotential_library) is not PseudopotentialLibrary:
-            raise TypeError("pseudopotential_library must be a PseudopotentialLibrary")
+        if any(type(item) is not QePwPseudopotential for item in self.pseudopotentials):
+            raise TypeError("pseudopotentials must contain QePwPseudopotential values")
+        if any(item.path is None for item in self.pseudopotentials):
+            raise ValueError("QE PW pseudopotentials must have deployment paths")
         if not isinstance(self.executable, Path) or not self.executable.is_absolute():
             raise ValueError("executable must be an absolute Path")
         if not isinstance(self.working_directory, Path):
@@ -88,7 +84,6 @@ class QePwDftScfActionHandler(PwDftScfActionHandler):
 
     integration: qe_integration.QePwDftScfIntegration
     tasks: tuple[QePwDftScfTask, ...]
-    executor: QeSimulationExecutor = QeSimulationExecutor()
 
     def __post_init__(self) -> None:
         if type(self.integration) is not qe_integration.QePwDftScfIntegration:
@@ -97,8 +92,6 @@ class QePwDftScfActionHandler(PwDftScfActionHandler):
             raise ValueError("tasks must be a nonempty tuple")
         if any(type(task) is not QePwDftScfTask for task in self.tasks):
             raise TypeError("tasks must contain QePwDftScfTask values")
-        if type(self.executor) is not QeSimulationExecutor:
-            raise TypeError("executor must be a QeSimulationExecutor")
         if len({task.evaluation_id for task in self.tasks}) != len(self.tasks):
             raise ValueError("task evaluation identifiers must be unique")
         if len({task.task_id for task in self.tasks}) != len(self.tasks):
@@ -121,16 +114,15 @@ class QePwDftScfActionHandler(PwDftScfActionHandler):
             raise PermissionError("Quantum ESPRESSO execution is not authorized")
         submitted = PwDftScfTaskSubmitted(task_id=task.task_id)
         try:
-            self.executor.execute(
+            QePwSimulationExecutor(
                 prepared_input=task.prepared_input,
                 pseudopotentials=task.pseudopotentials,
-                pseudopotential_library=task.pseudopotential_library,
                 executable=task.executable,
                 working_directory=task.working_directory,
                 output_filename=Path(task.output_artifact_id).name,
                 timeout_seconds=task.timeout_seconds,
                 execution_authorized=task.execution_authorized,
-            )
+            ).execute()
         except CalculatorExecutionError as error:
             return (
                 submitted,

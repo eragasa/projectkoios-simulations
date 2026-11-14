@@ -2,7 +2,7 @@
 
 ## Contract flow
 
-`PwDftScfRecipe`, `PwDftScfSingleCalculationRecipe`, `PwDftScfKpointConvergenceRecipe`, `PwDftScfCutoffConvergenceRecipe`, and `PwDftScfGridConvergenceRecipe` cover the four supported scientific modes.
+`PwDftScfRecipe`, `PwDftScfSingleCalculationRecipe`, `PwDftScfKpointConvergenceRecipe`, `PwDftScfEncutConvergenceRecipe`, and `PwDftScfGridConvergenceRecipe` cover the four supported scientific modes.
 
 ```text
 caller --> projectkoios.simulations.workflows.pw_dft_scf.recipe --> typed domain value or decision
@@ -12,7 +12,7 @@ caller --> projectkoios.simulations.workflows.pw_dft_scf.recipe --> typed domain
 
 ## Documented children
 
-`PwDftScfCutoffConvergenceRecipe`, `PwDftScfGridConvergenceRecipe`, `PwDftScfKpointConvergenceRecipe`, `PwDftScfRecipe`, `PwDftScfSingleCalculationRecipe`
+`PwDftScfEncutConvergenceRecipe`, `PwDftScfGridConvergenceRecipe`, `PwDftScfKpointConvergenceRecipe`, `PwDftScfRecipe`, `PwDftScfSingleCalculationRecipe`
 
 ## Dependency and authority boundary
 

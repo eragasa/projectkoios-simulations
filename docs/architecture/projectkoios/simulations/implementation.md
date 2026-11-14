@@ -27,7 +27,7 @@ See [`execution`](execution/implementation.md).
 
 The protected prerequisites now include exact PhysKit unit-cell and stress
 records, authenticated structure and simulation libraries, calculator-input and
-evidence records, neutral relaxation observations/results, QE projection and
+evidence records, neutral relaxation observations/results, QE preparation and
 normalization, method-neutral defect arithmetic, DFT qualification, retained
 Materials Project selections, and exact starting reference specifications.
 
@@ -99,7 +99,7 @@ The namespace relocation proof requires:
 - absence of simultaneous old and new production trees;
 - exact 55-row workflow/example source accounting with one replay overlay and
   explicit final production, tool, example, test, or consolidation outcomes;
-- byte identity of the retained campaign-projection fixture;
+- byte identity of the retained historical campaign-projection fixture;
 - historical provider-graph proof separately from current-head eight-campaign
   rendering; and
 - no calculator execution.

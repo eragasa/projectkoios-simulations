@@ -16,7 +16,7 @@ neutral base request and produce immutable requests or coordinates:
 - `PwDftScfSingleCalculationRecipe` — one SCF evaluation;
 - `PwDftScfKpointConvergenceRecipe` — ordered cubic k-point densities at fixed
   cutoff;
-- `PwDftScfCutoffConvergenceRecipe` — ordered cutoffs at fixed cubic mesh; and
+- `PwDftScfEncutConvergenceRecipe` — ordered cutoffs at fixed cubic mesh; and
 - `PwDftScfGridConvergenceRecipe` — the ordered Cartesian product of both axes.
 
 Recipes select scientific coordinates; they do not select executable paths or
@@ -66,7 +66,7 @@ The optional `cpn` subtree remains authoritative until WORKFLOWS extracts the
 engine adapter and defines its canonical runtime-neutral plan contract. It
 consumes only neutral SCF domain values and never executes a calculator.
 
-Repository tools under `tools/pw_dft_scf` may call public QE/VASP projection or
+Repository tools under `tools/pw_dft_scf` may call public QE/VASP preparation or
 parsing APIs. The compact example tree contains only reviewed declarations,
 structures, and small demonstrations. Provider integrations and tools never
 become dependencies of the neutral workflow modules.

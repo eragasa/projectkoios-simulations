@@ -7,10 +7,11 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfObject,
 )
+from projectkoios.simulations.typing import StrWireEnum
 from projectkoios.simulations.workflows.pw_dft_scf.convergence.assessment import (
     EnergyAxisConvergenceAssessmentRequest,
     EnergyAxisConvergenceAssessor,
@@ -30,7 +31,7 @@ from projectkoios.simulations.workflows.pw_dft_scf.convergence.policy import (
 _IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
-class PwDftScfConvergenceTestKind(StrEnum):
+class PwDftScfConvergenceTestKind(StrWireEnum):
     """Identify the coordinate set varied by one convergence test."""
 
     K_POINTS = "k-points"
@@ -46,10 +47,10 @@ class PwDftScfConvergenceComparisonInterpretation(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class PwDftScfConvergenceTest(PwDftScfObject):
-    """Bind one backend's convergence observations to policy and evidence."""
+    """Bind one calculator integration's observations to policy and evidence."""
 
     test_id: str
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     kind: PwDftScfConvergenceTestKind
     observations: tuple[PwDftScfEnergyObservation, ...]
     policy: PwDftScfConvergencePolicy
@@ -58,8 +59,8 @@ class PwDftScfConvergenceTest(PwDftScfObject):
     def __post_init__(self) -> None:
         if type(self.test_id) is not str or not _IDENTIFIER.fullmatch(self.test_id):
             raise ValueError("test_id must be a lowercase slug")
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if type(self.kind) is not PwDftScfConvergenceTestKind:
             raise TypeError("kind must be a PwDftScfConvergenceTestKind")
         if type(self.observations) is not tuple or not self.observations:
@@ -223,7 +224,7 @@ class PwDftScfConvergenceComparator(PwDftScfObject):
                 "calculator-native absolute total energies.",
                 "Matching convergence outcomes do not establish equivalent "
                 "pseudopotentials, basis quality, or scientific accuracy.",
-                "Cutoff coordinates retain backend- and pseudopotential-specific "
+                "Cutoff coordinates retain calculator- and pseudopotential-specific "
                 "basis meanings even when expressed in the same energy unit.",
             ),
         )

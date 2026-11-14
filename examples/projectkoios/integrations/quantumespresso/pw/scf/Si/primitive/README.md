@@ -1,6 +1,6 @@
 # Silicon Quantum ESPRESSO single-SCF integration
 
-This directory retains a static QE-native projection for a primitive-silicon
+This directory retains static QE-native prepared input for a primitive-silicon
 SCF calculation. The rendered `pw.in` and `calculator-input-record.json` files are
 inspection examples; this repository does not include an application runner
 that regenerates, replays, or executes them.

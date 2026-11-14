@@ -1,5 +1,5 @@
-# `projectkoios.integrations.vasp.calculation`
+# VASP calculation assembly
 
-`VaspCalculationProjector` projects the one `CalculationType` selected in `PwDftSimulation.settings` into qualified `IncarAssignment` values. It returns a `VaspCalculationProjection` containing the generated `IncarFile`, its `AlignmentKind`, unresolved `required_inputs`, and a human-readable `qualification`.
+`VaspCalculationEnum` is the provider-owned calculation vocabulary. `VASP_CALCULATION_DEFINITION_BY_ENUM` is the immutable enum-to-`VaspCalculationDefinition` mapping containing exact INCAR assignments, alignment classification, unresolved input requirements, and qualification text.
 
-The implementation follows the official VASP documentation retained as `IBRION_DOCUMENTATION_URL`, `ICHARG_DOCUMENTATION_URL`, `ISIF_DOCUMENTATION_URL`, and `NSW_DOCUMENTATION_URL`. It deliberately leaves budgets, dynamics policy, prior run artifacts, and band paths unresolved instead of inventing them.
+`VaspCalculationAssembler` is initialized with one `VaspCalculationEnum`. Its argument-free `assemble()` returns `VaspCalculationAssembly`; no empty action object or calculator-neutral calculation enum is used.

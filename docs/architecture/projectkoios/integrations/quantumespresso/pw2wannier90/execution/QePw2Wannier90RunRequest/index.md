@@ -2,7 +2,7 @@
 
 Fields:
 
-- `projection`
+- `prepared_inputs`
 - `output_directory`
 - `execute`
 - `executable`

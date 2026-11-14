@@ -6,7 +6,7 @@ stored by PhysKit as immutable binary64 or complex128 NumPy arrays.
 | Native artifact | Parser | Record | Preserved structure |
 | --- | --- | --- | --- |
 | `.eig` | `Wannier90EigenvalueParser` | `Wannier90EigenvalueData` | one-based complete table in mandatory native band/k-point record order |
-| `.amn` | `Wannier90ProjectionParser` | `Wannier90ProjectionData` | `(band_count, projection_count)` matrices at ordered k points |
+| `.amn` | `Wannier90TrialOrbitalOverlapParser` | `Wannier90TrialOrbitalOverlapData` | `(band_count, trial_orbital_count)` matrices at ordered k points |
 | `.mmn` | `Wannier90NeighborOverlapParser` | `Wannier90NeighborOverlapData` | neighbor headers, reciprocal shifts, column-major matrix entries |
 | `.nnkp` | `Wannier90NeighborListParser` | `Wannier90NeighborListData` | one-based native record order and grouping |
 | `.wout` | `Wannier90LocalizationParser` | `Wannier90LocalizationData` | final centers/spreads, standard Omega labels, source unit label, reported iterations, and a consistent one-based WF inventory across every reported iteration and the final state |

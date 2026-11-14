@@ -4,6 +4,9 @@ import unittest
 
 import numpy as np
 
+from projectkoios.integrations.quantumespresso.pw.calculation import (
+    QePwCalculationEnum,
+)
 from projectkoios.integrations.quantumespresso.pw.inputfile.model import (
     ControlBlock,
     PwInputGroup,
@@ -22,14 +25,13 @@ from projectkoios.physkit.units import (
     Unitless,
     VectorQuantity,
 )
-from projectkoios.simulations.dft.pw.settings import CalculationType
 
 
 class QePwInputFileTest(unittest.TestCase):
     def test_writer_emits_the_typed_control_block_first(self) -> None:
         unit_cell = _si_unit_cell()
         input_file = QePwInputFile(
-            control_block=ControlBlock(calculation_type=CalculationType.bands),
+            control_block=ControlBlock(calculation=QePwCalculationEnum.BANDS),
             unit_cell=unit_cell,
             groups=(
                 PwInputGroup(
@@ -58,7 +60,7 @@ class QePwInputFileTest(unittest.TestCase):
     def test_rejects_a_duplicate_lexical_control_group(self) -> None:
         with self.assertRaisesRegex(ValueError, "must not duplicate &CONTROL"):
             QePwInputFile(
-                control_block=ControlBlock(calculation_type=CalculationType.scf),
+                control_block=ControlBlock(calculation=QePwCalculationEnum.SCF),
                 unit_cell=_si_unit_cell(),
                 groups=(
                     PwInputGroup(

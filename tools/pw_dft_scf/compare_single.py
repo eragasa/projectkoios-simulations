@@ -4,22 +4,16 @@ from __future__ import annotations
 
 import argparse
 import json
-import tomllib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from projectkoios.integrations.quantumespresso.pw.scf import (
     data_extraction as qe_data_extraction,
 )
-from projectkoios.integrations.quantumespresso.pw.scf import (
-    projection as qe_projection,
-)
 from projectkoios.integrations.vasp.pw_dft_scf import (
     output_analysis as vasp_output_analysis,
 )
-from projectkoios.integrations.vasp.pw_dft_scf import (
-    projection as vasp_projection,
-)
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfObservation,
     PwDftScfResult,
@@ -29,15 +23,17 @@ from projectkoios.simulations.workflows.pw_dft_scf.comparison import (
     PwDftScfComparisonAnalysis,
     PwDftScfComparisonRequest,
     PwDftScfEnergyAlignment,
+    PwDftScfEnergyAlignmentDeclaration,
     PwDftScfEnergyAlignmentKind,
 )
+from tools.pw_dft_scf.comparison_configuration import (
+    PwDftScfSingleComparisonConfiguration,
+)
 from tools.pw_dft_scf.configuration import (
+    ExampleWorkflowReferenceResolver,
     LoadedWorkflowRunnerConfiguration,
-    resolve_example_reference,
 )
-from tools.pw_dft_scf.environment import (
-    WorkflowRunnerEnvironment,
-)
+from tools.pw_dft_scf.environment import WorkflowRunnerEnvironment
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,27 +49,23 @@ class SingleScfComparisonRunner:
 
     def compare(self, comparison_path: Path) -> PwDftScfComparisonAnalysis:
         """Return one qualified comparison with no calculator execution."""
-        declaration = self._toml(comparison_path)
+        declaration = self._configuration(comparison_path)
         left_loaded = self.environment.loader.load(
-            self._campaign_path(declaration, "left_campaign", comparison_path)
+            self._campaign_path(declaration.left_campaign, comparison_path)
         )
         right_loaded = self.environment.loader.load(
-            self._campaign_path(declaration, "right_campaign", comparison_path)
+            self._campaign_path(declaration.right_campaign, comparison_path)
         )
-        alignment = self._mapping(declaration, "alignment")
         request = PwDftScfComparisonRequest(
-            comparison_id=self._string(declaration, "comparison_id"),
-            input_alignment_id=self._string(
-                declaration,
-                "input_alignment_id",
-            ),
+            comparison_id=declaration.comparison_id,
+            input_alignment_id=declaration.input_alignment_id,
             left=self._alignment(
                 loaded=left_loaded,
-                declaration=self._mapping(alignment, "left"),
+                declaration=declaration.left_alignment,
             ),
             right=self._alignment(
                 loaded=right_loaded,
-                declaration=self._mapping(alignment, "right"),
+                declaration=declaration.right_alignment,
             ),
         )
         return PwDftScfComparator().compare(request)
@@ -82,101 +74,61 @@ class SingleScfComparisonRunner:
         self,
         *,
         loaded: LoadedWorkflowRunnerConfiguration,
-        declaration: dict[str, object],
+        declaration: PwDftScfEnergyAlignmentDeclaration,
     ) -> PwDftScfEnergyAlignment:
         """Analyze one declared artifact and apply declared energy treatment."""
         replay = loaded.replay
         if replay is None:
             raise ValueError("single-SCF calculation lacks a replay artifact")
+        completion = replay.completion
         observation = self._analyze(
-            integration_id=loaded.campaign.integration_id.value,
-            artifact_id=replay.output_artifact_id,
+            calculator=loaded.calculator,
+            artifact_id=completion.output_artifact_id,
         )
         result = PwDftScfResult(
-            evaluation_id=replay.evaluation_id,
-            task_id=replay.task_id,
+            evaluation_id=replay.registration.evaluation_id,
+            task_id=completion.task_id,
             observation=observation,
         )
-        kind = PwDftScfEnergyAlignmentKind(self._string(declaration, "kind"))
-        if kind is PwDftScfEnergyAlignmentKind.NATIVE:
-            return PwDftScfEnergyAlignment(result=result)
-        return PwDftScfEnergyAlignment(
-            result=result,
-            kind=kind,
-            reference_energy_ev_per_atom=self._float(
-                declaration,
-                "reference_energy_ev_per_atom",
-            ),
-            reference_id=self._string(declaration, "reference_id"),
-            qualification=self._string(declaration, "qualification"),
-        )
+        return declaration.bind(result)
 
     def _analyze(
         self,
         *,
-        integration_id: str,
+        calculator: CalculatorIntegrationEnum,
         artifact_id: str,
     ) -> PwDftScfObservation:
-        """Dispatch artifact analysis through source-controlled integrations."""
-        if integration_id == qe_projection.QE_SCF_INTEGRATION_ID.value:
+        """Dispatch artifact analysis through its calculator owner."""
+        if calculator is CalculatorIntegrationEnum.QUANTUM_ESPRESSO:
             return (
                 qe_data_extraction.QeScfDataExtractor(artifact_root=self.artifact_root)
                 .extract(artifact_id)
                 .observation
             )
-        if integration_id == vasp_projection.VASP_SCF_INTEGRATION_ID.value:
+        if calculator is CalculatorIntegrationEnum.VASP:
             return vasp_output_analysis.VaspScfOutputArtifactAnalyzer(
                 artifact_root=self.artifact_root
             ).analyze(artifact_id)
-        raise ValueError(f"unsupported integration: {integration_id}")
+        raise ValueError(f"unsupported calculator: {calculator.to_wire()}")
 
-    @classmethod
     def _campaign_path(
-        cls,
-        declaration: dict[str, object],
-        key: str,
+        self,
+        reference: str,
         comparison_path: Path,
     ) -> Path:
         """Resolve one integration declaration inside the examples boundary."""
-        return resolve_example_reference(
-            comparison_path.parent,
-            cls._string(declaration, key),
+        return ExampleWorkflowReferenceResolver(comparison_path.parent).resolve(
+            reference
         )
 
-    @staticmethod
-    def _toml(path: Path) -> dict[str, object]:
-        """Read one bounded single-SCF comparison declaration."""
+    def _configuration(
+        self,
+        path: Path,
+    ) -> PwDftScfSingleComparisonConfiguration:
+        """Load one bounded typed single-SCF comparison declaration."""
         if not path.is_file() or path.is_symlink() or path.stat().st_size > 100_000:
             raise ValueError("comparison declaration must be a bounded regular file")
-        payload = tomllib.loads(path.read_text(encoding="utf-8"))
-        if payload.get("schema_version") != 2:
-            raise ValueError("unsupported single-SCF comparison schema")
-        return payload
-
-    @staticmethod
-    def _mapping(mapping: dict[str, object], key: str) -> dict[str, object]:
-        """Require one nested TOML table."""
-        value = mapping.get(key)
-        if not isinstance(value, dict):
-            raise ValueError(f"{key} must be a table")
-        return value
-
-    @staticmethod
-    def _string(mapping: dict[str, object], key: str) -> str:
-        """Require one nonempty stripped string."""
-        value = mapping.get(key)
-        if type(value) is not str or not value or value != value.strip():
-            raise ValueError(f"{key} must be a nonempty stripped string")
-        return value
-
-    @staticmethod
-    def _float(mapping: dict[str, object], key: str) -> float:
-        """Convert one built-in numeric value to float."""
-        value = mapping.get(key)
-        if type(value) not in {int, float}:
-            raise ValueError(f"{key} must be a number")
-        assert isinstance(value, (int, float))
-        return float(value)
+        return PwDftScfSingleComparisonConfiguration.from_json(path.read_bytes())
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,8 +149,22 @@ class SingleScfComparisonRunnerCommand:
             environment=environment,
             artifact_root=arguments.artifact_root.resolve(),
         ).compare(arguments.comparison.resolve())
-        print(json.dumps(asdict(analysis), indent=2, sort_keys=True))
+        print(
+            json.dumps(
+                asdict(analysis),
+                default=_single_comparison_json_default,
+                indent=2,
+                sort_keys=True,
+            )
+        )
         return 0
+
+
+def _single_comparison_json_default(value: object) -> str:
+    """Encode the one non-JSON enum carried by single-SCF analysis output."""
+    if type(value) is PwDftScfEnergyAlignmentKind:
+        return value.to_wire()
+    raise TypeError(f"unsupported single-SCF comparison output value: {value!r}")
 
 
 if __name__ == "__main__":

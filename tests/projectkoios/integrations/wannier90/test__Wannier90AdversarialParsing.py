@@ -15,7 +15,7 @@ from projectkoios.integrations.wannier90 import (
     Wannier90NeighborListParser,
     Wannier90NeighborOverlapParser,
     Wannier90ParserLimits,
-    Wannier90ProjectionParser,
+    Wannier90TrialOrbitalOverlapParser,
     Wannier90UnitaryMatrixParser,
 )
 from projectkoios.physkit.units.quantities import PhysicalUnit
@@ -71,7 +71,7 @@ def test_native_u_matrix_is_square_and_independent_of_band_count() -> None:
     )
 
     assert parsed.eigenvalues.band_count == 2
-    assert parsed.projections.projection_count == 3
+    assert parsed.trial_orbital_overlaps.trial_orbital_count == 3
     assert parsed.unitary_matrices.wannier_count == 1
 
     with pytest.raises(ValueError, match="rectangular _u_dis.mat is unsupported"):
@@ -166,7 +166,6 @@ def test_wout_rejects_iteration_and_final_state_wf_inventory_mismatch() -> None:
     ("parser", "payload", "arguments"),
     [
         (Wannier90EigenvalueParser(), b"1 1 nan\n", (ENERGY,)),
-        (Wannier90ProjectionParser(), b"x\n1 1 1\n1 1 1 inf 0\n", ()),
         (
             Wannier90NeighborOverlapParser(),
             b"x\n1 1 1\n1 1 0 0 0\n-nan 0\n",
@@ -187,6 +186,11 @@ def test_all_native_numeric_parsers_reject_nonfinite_tokens(
         parser.execute(payload, *arguments)
 
 
+def test_trial_orbital_overlap_parser_rejects_nonfinite_tokens() -> None:
+    with pytest.raises(ValueError, match="finite Fortran real"):
+        Wannier90TrialOrbitalOverlapParser(payload=b"x\n1 1 1\n1 1 1 inf 0\n").parse()
+
+
 @pytest.mark.parametrize(
     ("parser", "payload", "arguments"),
     [
@@ -195,7 +199,6 @@ def test_all_native_numeric_parsers_reject_nonfinite_tokens(
             b"1 1 0\n1000000000 1000000000 0\n",
             (ENERGY,),
         ),
-        (Wannier90ProjectionParser(), b"x\n1000000000 1 1\n", ()),
         (Wannier90NeighborOverlapParser(), b"x\n1000000000 1 1\n", ()),
         (Wannier90UnitaryMatrixParser(), b"x\n1 1000000000 1000000000\n", ()),
         (
@@ -212,6 +215,11 @@ def test_tiny_huge_headers_are_rejected_before_array_allocation(
         parser.execute(payload, *arguments)
 
 
+def test_huge_trial_orbital_overlap_header_is_rejected_before_allocation() -> None:
+    with pytest.raises(ValueError, match="maximum_dimension"):
+        Wannier90TrialOrbitalOverlapParser(payload=b"x\n1000000000 1 1\n").parse()
+
+
 def test_configurable_byte_and_checked_product_limits_are_deterministic() -> None:
     limits = Wannier90ParserLimits(
         maximum_payload_bytes=7, maximum_dimension=100, maximum_records=10
@@ -223,4 +231,7 @@ def test_configurable_byte_and_checked_product_limits_are_deterministic() -> Non
         maximum_payload_bytes=100, maximum_dimension=100, maximum_records=10
     )
     with pytest.raises(ValueError, match="maximum_records"):
-        Wannier90ProjectionParser(product_limits).execute(b"x\n3 2 2\n")
+        Wannier90TrialOrbitalOverlapParser(
+            payload=b"x\n3 2 2\n",
+            limits=product_limits,
+        ).parse()

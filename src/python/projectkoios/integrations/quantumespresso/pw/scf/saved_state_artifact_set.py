@@ -1,4 +1,4 @@
-"""Pure QE SCF saved-state artifact-set records, codecs, and projection."""
+"""Pure QE SCF saved-state artifact-set records, codecs, and assembly."""
 
 from __future__ import annotations
 
@@ -771,7 +771,7 @@ class QeScfSavedStateArtifactSetIdentityDerivationResult(ResultsObject):
             f"{_ARTIFACT_SET_IDENTITY_PREFIX}{self.semantic_sha256}"
         )
         if self.identity != expected_identity:
-            raise ValueError("identity differs from the semantic projection")
+            raise ValueError("identity differs from the semantic derivation")
 
 
 class QeScfSavedStateArtifactSetIdentityDeriver(
@@ -842,7 +842,7 @@ class QeScfSavedStateArtifactSetIdentityDeriver(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class QeScfSavedStateArtifactSetProjectionRequest(DataObject):
+class QeScfSavedStateArtifactSetAssemblyRequest(DataObject):
     """Supply canonical manifest bytes and already-retained payload references."""
 
     manifest: QeSavedStateManifest
@@ -891,7 +891,7 @@ class QeScfSavedStateArtifactSetProjectionRequest(DataObject):
                 "QeScfSavedStateVerificationEvidenceIdentity"
             )
         if self.manifest.calculation is not QeSavedStateCalculation.scf:
-            raise ValueError("artifact-set projection requires an SCF manifest")
+            raise ValueError("artifact-set assembly requires an SCF manifest")
         if not 1 <= len(self.manifest.pseudopotentials) <= _MAX_PSEUDOPOTENTIALS:
             raise ValueError("SCF manifest must contain 1..256 pseudopotentials")
         for pseudopotential in self.manifest.pseudopotentials:
@@ -943,18 +943,18 @@ class QeScfSavedStateArtifactSetProjectionRequest(DataObject):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class QeScfSavedStateArtifactSetProjectionResult(ResultsObject):
-    """Correlate one projection with its record, identity, and candidate fragment."""
+class QeScfSavedStateArtifactSetAssemblyResult(ResultsObject):
+    """Correlate one assembly with its record, identity, and candidate fragment."""
 
-    request: QeScfSavedStateArtifactSetProjectionRequest
+    request: QeScfSavedStateArtifactSetAssemblyRequest
     artifact_set: QeScfSavedStateArtifactSetRecord
     artifact_set_identity: QeScfSavedStateArtifactSetIdentity
     candidate_saved_state: QeScfCandidateSavedState
 
     def __post_init__(self) -> None:
-        if type(self.request) is not QeScfSavedStateArtifactSetProjectionRequest:
+        if type(self.request) is not QeScfSavedStateArtifactSetAssemblyRequest:
             raise TypeError(
-                "request must be a QeScfSavedStateArtifactSetProjectionRequest"
+                "request must be a QeScfSavedStateArtifactSetAssemblyRequest"
             )
         if type(self.artifact_set) is not QeScfSavedStateArtifactSetRecord:
             raise TypeError("artifact_set must be a QeScfSavedStateArtifactSetRecord")
@@ -1011,26 +1011,21 @@ class QeScfSavedStateArtifactSetProjectionResult(ResultsObject):
             raise ValueError("candidate_saved_state does not describe the artifact set")
 
 
-class QeScfSavedStateArtifactSetProjector(
-    DataObjectActionizer[
-        QeScfSavedStateArtifactSetProjectionRequest,
-        QeScfSavedStateArtifactSetProjectionResult,
-    ]
-):
-    """Project retained owner records without effects or Workflow access."""
+@dataclass(frozen=True, slots=True)
+class QeScfSavedStateArtifactSetAssembler:
+    """Assemble retained owner records without effects or Workflow access."""
 
-    __slots__ = ()
+    request: QeScfSavedStateArtifactSetAssemblyRequest
 
-    def action(
-        self,
-        *,
-        request: QeScfSavedStateArtifactSetProjectionRequest,
-    ) -> QeScfSavedStateArtifactSetProjectionResult:
-        """Return the artifact set, logical identity, and candidate fragment."""
-        if type(request) is not QeScfSavedStateArtifactSetProjectionRequest:
+    def __post_init__(self) -> None:
+        if type(self.request) is not QeScfSavedStateArtifactSetAssemblyRequest:
             raise TypeError(
-                "request must be a QeScfSavedStateArtifactSetProjectionRequest"
+                "request must be a QeScfSavedStateArtifactSetAssemblyRequest"
             )
+
+    def assemble(self) -> QeScfSavedStateArtifactSetAssemblyResult:
+        """Return the artifact set, logical identity, and candidate fragment."""
+        request = self.request
         artifact_set = QeScfSavedStateArtifactSetRecord(
             calculation=request.manifest.calculation,
             prefix=request.manifest.prefix,
@@ -1066,7 +1061,7 @@ class QeScfSavedStateArtifactSetProjector(
                 artifact_set.source_verification_evidence_identity.value
             ),
         )
-        return QeScfSavedStateArtifactSetProjectionResult(
+        return QeScfSavedStateArtifactSetAssemblyResult(
             request=request,
             artifact_set=artifact_set,
             artifact_set_identity=artifact_set_identity,

@@ -5,7 +5,7 @@ import unittest
 
 import pytest
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import (
     CalculatorExternalInputRequirement,
     CalculatorInputArtifact,
@@ -13,9 +13,9 @@ from projectkoios.simulations.calculator_input import (
 )
 from projectkoios.simulations.dft.pw.relaxation.base import PwDftRelaxationScope
 from projectkoios.simulations.dft.pw.relaxation.capabilities import (
-    PwDftRelaxationBackendDescription,
     PwDftRelaxationImplementationStatus,
     PwDftRelaxationInputModel,
+    PwDftRelaxationIntegrationDescription,
 )
 from projectkoios.simulations.dft.pw.relaxation.integration import (
     PwDftRelaxationIntegration,
@@ -33,20 +33,20 @@ from tests.projectkoios.simulations.dft.pw.support import silicon_structure_reso
 from tests.projectkoios.simulations.workflows.support import silicon_relaxation_request
 
 
-class _ProjectionOnlyIntegration(PwDftRelaxationIntegration):
+class _PreparationOnlyIntegration(PwDftRelaxationIntegration):
     @property
-    def description(self) -> PwDftRelaxationBackendDescription:
-        return PwDftRelaxationBackendDescription(
-            integration_id=CalculatorIntegrationId("projection-only"),
-            display_name="Projection-only verification integration",
+    def description(self) -> PwDftRelaxationIntegrationDescription:
+        return PwDftRelaxationIntegrationDescription(
+            integration_id=CalculatorIntegrationEnum.ABINIT,
+            display_name="Preparation-only verification integration",
             input_model=PwDftRelaxationInputModel.QE_PW_NAMELISTS_AND_CARDS,
-            status=PwDftRelaxationImplementationStatus.INPUT_PROJECTION_IMPLEMENTED,
+            status=PwDftRelaxationImplementationStatus.INPUT_PREPARATION_IMPLEMENTED,
             supported_scopes=(PwDftRelaxationScope.ATOMIC_POSITIONS,),
-            authority_urls=("https://example.invalid/projection-only",),
+            authority_urls=("https://example.invalid/preparation-only",),
             qualification="Synthetic software-verification integration only.",
         )
 
-    def project(
+    def prepare(
         self,
         request: PwDftRelaxationRequest,
         structure: StructureResolution,
@@ -54,11 +54,11 @@ class _ProjectionOnlyIntegration(PwDftRelaxationIntegration):
         self.assert_request(request)
         content = b"input\n"
         return CalculatorInputRecord(
-            input_id="projection-only-input",
+            input_id="preparation-only-input",
             schema_version=1,
             source=simulation_source_reference(request.specification),
             integration_id=self.integration_id,
-            calculator_name="projection-only",
+            calculator_name="preparation-only",
             calculator_version_constraint="1",
             representation="synthetic-input",
             artifacts=(
@@ -83,7 +83,6 @@ class _ProjectionOnlyIntegration(PwDftRelaxationIntegration):
                     element_symbol="Si",
                 ),
             ),
-            mappings=(),
             preparation_operation="test.prepare",
             preparation_version="1",
         )
@@ -95,8 +94,8 @@ class _ProjectionOnlyIntegration(PwDftRelaxationIntegration):
 
 
 class PwDftRelaxationComposerTest(unittest.TestCase):
-    def test_composes_projection_with_non_authorizing_external_handoff(self) -> None:
-        integration = _ProjectionOnlyIntegration()
+    def test_composes_prepared_input_with_non_authorizing_handoff(self) -> None:
+        integration = _PreparationOnlyIntegration()
         campaign = PwDftRelaxationCampaign(
             campaign_id="silicon-relaxation",
             integration_id=integration.integration_id,
@@ -126,7 +125,7 @@ class PwDftRelaxationComposerTest(unittest.TestCase):
         ):
             PwDftRelaxationExecutionHandoff(
                 campaign_id="silicon-relaxation",
-                integration_id=CalculatorIntegrationId("projection-only"),
+                integration_id=CalculatorIntegrationEnum.ABINIT,
                 rendered_input_filenames=("input.in",),
                 required_external_inputs=("Si.UPF",),
                 authority_requirement="authorized",

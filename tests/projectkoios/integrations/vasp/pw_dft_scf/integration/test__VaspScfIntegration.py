@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 
 from projectkoios.integrations.vasp.pw_dft_scf.configuration import (
-    VaspScfProjectionConfiguration,
+    VaspPwScfConfiguration,
 )
 from projectkoios.integrations.vasp.pw_dft_scf.integration import (
     VaspScfIntegration,
 )
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.integration import (
     PwDftScfIntegrationRegistry,
 )
@@ -25,11 +25,11 @@ class VaspScfIntegrationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             integration = VaspScfIntegration(
                 Path(temporary_directory),
-                VaspScfProjectionConfiguration(),
+                VaspPwScfConfiguration(),
             )
             registry = PwDftScfIntegrationRegistry((integration,))
 
-            resolved = registry.resolve(CalculatorIntegrationId("vasp"))
+            resolved = registry.resolve(CalculatorIntegrationEnum.VASP)
 
         self.assertIs(resolved, integration)
 

@@ -34,12 +34,12 @@ from projectkoios.physkit.mechanics.stress import (
 )
 from projectkoios.physkit.periodic.unit_cell import UnitCell
 from projectkoios.physkit.units import (
-    MODEL_SYSTEM_UNIT_CONVERTER,
     MatrixQuantity,
+    ModelSystemUnitConverter,
     PhysicalUnit,
     ScalarQuantity,
 )
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.relaxation.observation import (
     PwDftRelaxationNativeArtifact,
     PwDftRelaxationObservation,
@@ -47,7 +47,7 @@ from projectkoios.simulations.dft.pw.relaxation.observation import (
 from projectkoios.simulations.execution import CalculatorExecutionRecord
 from projectkoios.simulations.structure import StructureResolution
 
-_QE_INTEGRATION_ID = CalculatorIntegrationId("quantum-espresso")
+_QE_INTEGRATION = CalculatorIntegrationEnum.QUANTUM_ESPRESSO
 
 QeQexsdRelaxationData = QeQexsdData
 
@@ -268,7 +268,7 @@ class QeRelaxData:
             else stdout.maximum_atomic_force_ry_per_bohr
         )
         pressure_kbar = (
-            MODEL_SYSTEM_UNIT_CONVERTER.convert_scalar(
+            ModelSystemUnitConverter.convert_scalar(
                 stress_tensor.hydrostatic_pressure,
                 PhysicalUnit("kilobar"),
             ).magnitude
@@ -305,7 +305,7 @@ class QeRelaxData:
         if self.qexsd is not None:
             artifacts.append(
                 PwDftRelaxationNativeArtifact(
-                    integration_id=_QE_INTEGRATION_ID,
+                    integration_id=_QE_INTEGRATION,
                     artifact_id=final_structure.source_path,
                     sha256=final_structure.source_sha256,
                     byte_size=final_structure.source_byte_count,
@@ -346,7 +346,7 @@ class QeRelaxData:
 
 
 def _convert_scalar(value: float, source: str, target: str) -> float:
-    return MODEL_SYSTEM_UNIT_CONVERTER.convert_scalar(
+    return ModelSystemUnitConverter.convert_scalar(
         ScalarQuantity(value, PhysicalUnit(source)),
         PhysicalUnit(target),
     ).magnitude
@@ -354,7 +354,7 @@ def _convert_scalar(value: float, source: str, target: str) -> float:
 
 def _normalized_artifact(artifact: QePwNativeArtifact) -> PwDftRelaxationNativeArtifact:
     return PwDftRelaxationNativeArtifact(
-        integration_id=_QE_INTEGRATION_ID,
+        integration_id=_QE_INTEGRATION,
         artifact_id=artifact.relative_path,
         sha256=artifact.sha256,
         byte_size=artifact.byte_size,

@@ -17,8 +17,9 @@ from projectkoios.integrations.quantumespresso.pw.nscf.cards import (
 )
 from projectkoios.integrations.quantumespresso.pw.nscf.configuration import (
     QeNscfKPoint,
-    QeNscfProjectionConfiguration,
+    QePwNscfConfiguration,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 
 _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
@@ -70,10 +71,10 @@ class QeNscfDirectoryResource:
 
 @dataclass(frozen=True, slots=True)
 class QeNscfCalculationConfiguration:
-    """Hold all projection and runtime resource declarations for one NSCF run."""
+    """Hold input-preparation and runtime resource declarations for one NSCF run."""
 
     calculation_id: str
-    integration_id: str
+    integration_id: CalculatorIntegrationEnum
     source_input: QeNscfFileResource
     structure: QeNscfFileResource
     structure_id: str
@@ -118,8 +119,10 @@ class QeNscfCalculationConfiguration:
             or _IDENTIFIER.fullmatch(self.calculation_id) is None
         ):
             raise ValueError("calculation_id must be a lowercase slug")
-        if self.integration_id != "quantum-espresso":
-            raise ValueError("integration_id must be quantum-espresso")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
+        if self.integration_id is not CalculatorIntegrationEnum.QUANTUM_ESPRESSO:
+            raise ValueError("integration_id must select Quantum ESPRESSO")
         for label, resource_value, expected_type in (
             ("source_input", self.source_input, QeNscfFileResource),
             ("structure", self.structure, QeNscfFileResource),
@@ -246,11 +249,11 @@ class QeNscfCalculationConfiguration:
             for value in self.qualification_statements
         ):
             raise ValueError("qualification_statements must be nonempty strings")
-        self.projection_configuration()
+        self.input_configuration()
 
-    def projection_configuration(self) -> QeNscfProjectionConfiguration:
-        """Extract typed projection state through the maintained QE hierarchy."""
-        return QeNscfProjectionConfiguration(
+    def input_configuration(self) -> QePwNscfConfiguration:
+        """Extract typed input-preparation state through the QE hierarchy."""
+        return QePwNscfConfiguration(
             species=(
                 QeAtomicSpecies(
                     symbol=self.pseudopotential_symbol,

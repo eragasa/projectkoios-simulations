@@ -168,14 +168,14 @@ class QePwCapturedStreamDataExtractor:
             raise TypeError("captured stream payloads must be bytes")
         stdout_artifact = self._artifact(stdout_relative_path, stdout_payload)
         stderr_artifact = self._artifact(stderr_relative_path, stderr_payload)
-        stdout = QePwStdoutFileParser().parse(
-            stdout_payload,
+        stdout = QePwStdoutFileParser(
+            payload=stdout_payload,
             output_file=QePwStdoutFile(relative_path=stdout_relative_path),
-        )
-        stderr = QePwStderrFileParser().parse(
-            stderr_payload,
+        ).parse()
+        stderr = QePwStderrFileParser(
+            payload=stderr_payload,
             output_file=QePwStderrFile(relative_path=stderr_relative_path),
-        )
+        ).parse()
         return QePwCapturedStreamData(
             stdout_artifact=stdout_artifact,
             stderr_artifact=stderr_artifact,

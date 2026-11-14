@@ -1,3 +1,3 @@
-# `calculation`
+# Quantum ESPRESSO calculation control
 
-`QeCalculationEnum` defines the documented QE calculation modes. `QeCalculationCard` renders one typed `calculation` assignment in `&CONTROL`.
+`QePwCalculationCard` renders one typed `QePwCalculationEnum` value as the exact Quantum ESPRESSO `calculation` assignment in `&CONTROL`. The provider-owned enum is defined in `projectkoios.integrations.quantumespresso.pw.calculation`; raw QE strings appear only when `to_wire()` is called for lexical rendering.

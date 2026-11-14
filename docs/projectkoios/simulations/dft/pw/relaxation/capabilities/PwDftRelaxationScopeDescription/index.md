@@ -1,6 +1,6 @@
 # `PwDftRelaxationScopeDescription`
 
-Describe one generic scope without claiming backend algorithm equivalence.
+Describe one generic scope without claiming calculator algorithm equivalence.
 
 ## Members
 

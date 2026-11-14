@@ -1,4 +1,4 @@
-"""Project cell-bound band simulations into QE ``K_POINTS`` cards."""
+"""Translate cell-bound band simulations into QE ``K_POINTS`` sampling."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from projectkoios.simulations.dft.pw.bands import (
 
 
 @dataclass(frozen=True, slots=True)
-class QeBandsPathProjection:
-    """Project one cell-bound simulation using QE interpolation semantics."""
+class QeBandsPathSamplingPlan:
+    """Plan one cell-bound simulation using QE interpolation semantics."""
 
     calculation: PwDftBandsSimulation
     points_per_segment: int
@@ -36,7 +36,7 @@ class QeBandsPathProjection:
 
     @property
     def path(self) -> BandPath:
-        """Return the path bound to the projected simulation."""
+        """Return the path bound to the planned simulation."""
         return self.calculation.path
 
     @property

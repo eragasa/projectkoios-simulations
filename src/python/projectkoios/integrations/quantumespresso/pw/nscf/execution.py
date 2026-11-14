@@ -16,8 +16,8 @@ from projectkoios.integrations.quantumespresso.pw.nscf.calculation import (
 from projectkoios.integrations.quantumespresso.pw.nscf.loading import (
     QeNscfCalculationTomlLoader,
 )
-from projectkoios.integrations.quantumespresso.pw.nscf.projection import (
-    QeNscfInputProjector,
+from projectkoios.integrations.quantumespresso.pw.nscf.preparation import (
+    QePwNscfInputPreparer,
 )
 from projectkoios.integrations.quantumespresso.saved_state import (
     QeSavedStateCalculation,
@@ -154,9 +154,9 @@ class QeNscfCalculationRunner:
                 result_sha256=configuration.structure.sha256,
             ),
         )
-        projection = QeNscfInputProjector(
-            configuration.projection_configuration()
-        ).project(
+        prepared_input = QePwNscfInputPreparer(
+            configuration.input_configuration()
+        ).prepare(
             StructureResolution(
                 record=structure_record,
                 path=structure_path,
@@ -237,7 +237,7 @@ class QeNscfCalculationRunner:
 
         output.mkdir(parents=True)
         input_path = output / configuration.input_filename
-        input_path.write_text(projection.rendered_input.text, encoding="ascii")
+        input_path.write_text(prepared_input.rendered_input.text, encoding="ascii")
         input_manifest = output / "input-manifest.json"
         _write_json(
             input_manifest,
@@ -251,8 +251,8 @@ class QeNscfCalculationRunner:
                     "sha256": configuration.calculator.sha256,
                 },
                 "configuration_sha256": _sha256(configuration_path),
-                "kpoint_count": projection.kpoint_count,
-                "band_count": projection.band_count,
+                "kpoint_count": prepared_input.kpoint_count,
+                "band_count": prepared_input.band_count,
                 "parent_manifest_sha256": configuration.parent_manifest.sha256,
                 "pseudopotential": {
                     "byte_size": configuration.pseudopotential.byte_size,

@@ -36,8 +36,7 @@ path, reusable authority, or live Workflow runtime state.
 `pw_dft_relaxation` owns:
 
 - a campaign that binds neutral relaxation intent to a selected integration;
-- deterministic translation of a neutral request into calculator input files
-  (called input projection in the current Python API);
+- deterministic preparation of calculator input files from a neutral request;
 - a non-authorizing external-execution handoff; and
 - an engine-neutral input-translation/handoff workflow-shape declaration. There
   is no

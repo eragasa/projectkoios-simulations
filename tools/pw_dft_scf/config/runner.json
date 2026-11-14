@@ -1,0 +1,41 @@
+{
+  "qe_configuration": {
+    "charge_density_cutoff_ratio": 8.0,
+    "coordinate_precision": 8,
+    "electronic_atol_ry": 1e-15,
+    "electronic_tolerance_ry": 1e-06,
+    "input_filename": "pw.in",
+    "magnetic_moment_atol_mu_b": 1e-12,
+    "outdir": "./tmp/",
+    "prefix": "system",
+    "pseudo_dir": "./",
+    "species": [
+      {
+        "mass_amu": 28.086,
+        "pseudopotential_filename": "Si.pbe-n-rrkjus_psl.1.0.0.UPF",
+        "symbol": "Si"
+      }
+    ]
+  },
+  "schema_version": 1,
+  "simulation_catalog": {
+    "byte_size": 3175,
+    "path": "../../../examples/libraries/simulations/catalog.toml",
+    "sha256": "8fd5a09fc6bf0fe0b17e565d657e4be350f2fe804bd4b3bcb1f43365c5d976d1"
+  },
+  "structure_catalog": {
+    "byte_size": 11004,
+    "path": "../../../examples/workflows/pw_dft_scf/structures/catalog.toml",
+    "sha256": "d5c7437aa94741cd3dc468eb636a4235317d2abc8be9865adb6d00b8a5af1c8c"
+  },
+  "vasp_configuration": {
+    "algorithm": "Normal",
+    "electronic_tolerance_ev": 1e-06,
+    "maximum_electronic_steps": 60,
+    "nonlocal_projector_evaluation_space": "reciprocal-space",
+    "poscar_comment": "Silicon primitive cell",
+    "smearing_method": 0,
+    "smearing_width_ev": 0.05,
+    "system_label": "Silicon SCF"
+  }
+}

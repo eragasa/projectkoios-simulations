@@ -21,8 +21,8 @@ from .interface_data import (
     Wannier90EigenvalueParser,
     Wannier90NeighborOverlapData,
     Wannier90NeighborOverlapParser,
-    Wannier90ProjectionData,
-    Wannier90ProjectionParser,
+    Wannier90TrialOrbitalOverlapData,
+    Wannier90TrialOrbitalOverlapParser,
 )
 from .localization import Wannier90LocalizationData, Wannier90LocalizationParser
 from .neighbor_lists import Wannier90NeighborListData, Wannier90NeighborListParser
@@ -154,7 +154,7 @@ class Wannier90ParsedNativeArtifactSet:
     """Retain parsed records for the seven supported scientific text artifacts."""
 
     eigenvalues: Wannier90EigenvalueData
-    projections: Wannier90ProjectionData
+    trial_orbital_overlaps: Wannier90TrialOrbitalOverlapData
     neighbor_overlaps: Wannier90NeighborOverlapData
     neighbor_list: Wannier90NeighborListData
     localization: Wannier90LocalizationData
@@ -165,7 +165,7 @@ class Wannier90ParsedNativeArtifactSet:
         """Require every parsed value to use its exact public record type."""
         expected = (
             (self.eigenvalues, Wannier90EigenvalueData),
-            (self.projections, Wannier90ProjectionData),
+            (self.trial_orbital_overlaps, Wannier90TrialOrbitalOverlapData),
             (self.neighbor_overlaps, Wannier90NeighborOverlapData),
             (self.neighbor_list, Wannier90NeighborListData),
             (self.localization, Wannier90LocalizationData),
@@ -176,7 +176,7 @@ class Wannier90ParsedNativeArtifactSet:
             raise TypeError("every parsed artifact must use its exact public record")
         kpoint_counts = (
             self.eigenvalues.kpoint_count,
-            self.projections.kpoint_count,
+            self.trial_orbital_overlaps.kpoint_count,
             self.neighbor_overlaps.kpoint_count,
             self.neighbor_list.kpoint_count,
             self.unitary_matrices.kpoint_count,
@@ -185,7 +185,7 @@ class Wannier90ParsedNativeArtifactSet:
             raise ValueError("parsed native artifacts must agree on k-point count")
         band_counts = (
             self.eigenvalues.band_count,
-            self.projections.band_count,
+            self.trial_orbital_overlaps.band_count,
             self.neighbor_overlaps.band_count,
         )
         if len(set(band_counts)) != 1:
@@ -246,7 +246,10 @@ class Wannier90NativeArtifactSetParser(BoundedParser):
             Wannier90EigenvalueParser(self.limits).execute(
                 payload(f"{seed_name}.eig"), energy_unit
             ),
-            Wannier90ProjectionParser(self.limits).execute(payload(f"{seed_name}.amn")),
+            Wannier90TrialOrbitalOverlapParser(
+                payload=payload(f"{seed_name}.amn"),
+                limits=self.limits,
+            ).parse(),
             Wannier90NeighborOverlapParser(self.limits).execute(
                 payload(f"{seed_name}.mmn")
             ),

@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, Self
 
 import numpy as np
 from numpy.typing import NDArray
 
+from projectkoios.integrations.quantumespresso.pw.calculation import (
+    QePwCalculationEnum,
+)
 from projectkoios.integrations.quantumespresso.pw.inputfile.model import (
     PW_CARD_NAMES,
     ControlBlock,
@@ -17,14 +21,14 @@ from projectkoios.integrations.quantumespresso.pw.inputfile.model import (
     QePwInputFile,
 )
 from projectkoios.physkit.periodic.unit_cell import UnitCell
-from projectkoios.physkit.units import MODEL_SYSTEM_UNIT_CONVERTER, PhysicalUnit
-from projectkoios.simulations.dft.pw.settings import CalculationType
+from projectkoios.physkit.units import ModelSystemUnitConverter, PhysicalUnit
+from projectkoios.simulations.serialization import BaseTypedRecord, SerializableValue
 
 _ELEMENT_SYMBOL = re.compile(r"[A-Z][a-z]?")
 
 
 @dataclass(frozen=True, slots=True)
-class QeAtomicSpecies:
+class QeAtomicSpecies(BaseTypedRecord):
     """Declare one species line shared by ``pw.x`` calculation modes."""
 
     symbol: str
@@ -49,6 +53,35 @@ class QeAtomicSpecies:
             or "\\" in filename
         ):
             raise ValueError("pseudopotential_filename must be a basename")
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        return {
+            "mass_amu": self.mass_amu,
+            "pseudopotential_filename": self.pseudopotential_filename,
+            "symbol": self.symbol,
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> Self:
+        if set(values) != {"mass_amu", "pseudopotential_filename", "symbol"}:
+            raise ValueError("QE atomic-species fields do not match")
+        mass_amu = values["mass_amu"]
+        pseudopotential_filename = values["pseudopotential_filename"]
+        symbol = values["symbol"]
+        if type(mass_amu) is not float:
+            raise TypeError("mass_amu must be a built-in float")
+        if type(pseudopotential_filename) is not str:
+            raise TypeError("pseudopotential_filename must be a built-in string")
+        if type(symbol) is not str:
+            raise TypeError("symbol must be a built-in string")
+        return cls(
+            symbol=symbol,
+            mass_amu=mass_amu,
+            pseudopotential_filename=pseudopotential_filename,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,53 +323,90 @@ class QeHubbardCard(QeCard):
 
 @dataclass(frozen=True, slots=True)
 class QePwInputFileAssembler:
-    """Assemble typed ``pw.x`` input state from common components."""
+    """Assemble typed ``pw.x`` input state from initialized components."""
 
-    def assemble(
-        self,
-        unit_cell: UnitCell,
-        groups: tuple[PwInputGroup, ...],
-        *,
-        calculation_type: CalculationType,
-        prefix: str | None = None,
-        pseudo_dir: str | None = None,
-        outdir: str | None = None,
-        cell_parameters_unit: Literal["alat", "angstrom", "bohr"],
-        atomic_positions_unit: Literal["crystal"],
-        coordinate_precision: int,
-        card_order: tuple[str, ...],
-        control_block: ControlBlock | None = None,
-    ) -> QePwInputFile:
-        """Add canonical structure components to validated caller groups."""
-        if not isinstance(unit_cell, UnitCell):
+    unit_cell: UnitCell
+    groups: tuple[PwInputGroup, ...]
+    calculation: QePwCalculationEnum
+    cell_parameters_unit: Literal["alat", "angstrom", "bohr"]
+    atomic_positions_unit: Literal["crystal"]
+    coordinate_precision: int
+    card_order: tuple[str, ...]
+    prefix: str | None = None
+    pseudo_dir: str | None = None
+    outdir: str | None = None
+    control_block: ControlBlock | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.unit_cell, UnitCell):
             raise TypeError("unit_cell must inherit from UnitCell")
-        if type(calculation_type) is not CalculationType:
-            raise TypeError("calculation_type must be a CalculationType")
-        if type(groups) is not tuple:
-            raise TypeError("groups must be a tuple")
+        if type(self.groups) is not tuple or any(
+            type(group) is not PwInputGroup for group in self.groups
+        ):
+            raise TypeError("groups must contain PwInputGroup values")
+        group_names = tuple(
+            group.tag.split(maxsplit=1)[0].upper() for group in self.groups
+        )
+        if len(group_names) != len(set(group_names)):
+            raise ValueError("input group names must be unique")
         generated_card_names = {"ATOMIC_POSITIONS", "CELL_PARAMETERS"}
         if any(
             group.kind == "card"
             and group.tag.split(maxsplit=1)[0].upper() in generated_card_names
-            for group in groups
+            for group in self.groups
         ):
             raise ValueError("groups must not duplicate generated structure cards")
+        if type(self.calculation) is not QePwCalculationEnum:
+            raise TypeError("calculation must be a QePwCalculationEnum")
+        if self.cell_parameters_unit not in {"alat", "angstrom", "bohr"}:
+            raise ValueError("cell_parameters_unit is unsupported")
+        if self.atomic_positions_unit != "crystal":
+            raise ValueError("atomic_positions_unit must be 'crystal'")
+        if type(self.coordinate_precision) is not int or self.coordinate_precision < 1:
+            raise ValueError("coordinate_precision must be a positive integer")
+        if type(self.card_order) is not tuple or any(
+            type(name) is not str or name not in PW_CARD_NAMES
+            for name in self.card_order
+        ):
+            raise ValueError("card_order must contain supported uppercase card names")
+        if len(set(self.card_order)) != len(self.card_order):
+            raise ValueError("card_order must contain unique card names")
+        if self.control_block is None:
+            ControlBlock(
+                calculation=self.calculation,
+                prefix=self.prefix,
+                pseudo_dir=self.pseudo_dir,
+                outdir=self.outdir,
+            )
+            return
+        if not isinstance(self.control_block, ControlBlock):
+            raise TypeError("control_block must inherit from ControlBlock")
+        if self.control_block.calculation is not self.calculation:
+            raise ValueError("control_block calculation disagrees with requested input")
+        for label, requested, declared in (
+            ("prefix", self.prefix, self.control_block.prefix),
+            ("pseudo_dir", self.pseudo_dir, self.control_block.pseudo_dir),
+            ("outdir", self.outdir, self.control_block.outdir),
+        ):
+            if requested is not None and requested != declared:
+                raise ValueError(f"{label} disagrees with control_block")
+
+    def assemble(self) -> QePwInputFile:
+        """Add canonical structure components to validated caller groups."""
         combined_groups = (
-            *groups,
+            *self.groups,
             *_structure_groups(
-                unit_cell,
-                cell_parameters_unit,
-                atomic_positions_unit,
-                coordinate_precision,
+                self.unit_cell,
+                self.cell_parameters_unit,
+                self.atomic_positions_unit,
+                self.coordinate_precision,
             ),
         )
         namelists = tuple(
             group for group in combined_groups if group.kind == "namelist"
         )
         cards = tuple(group for group in combined_groups if group.kind == "card")
-        if type(card_order) is not tuple or len(set(card_order)) != len(card_order):
-            raise ValueError("card_order must be a tuple of unique card names")
-        card_priority = {name.upper(): index for index, name in enumerate(card_order)}
+        card_priority = {name: index for index, name in enumerate(self.card_order)}
         default_priority = {
             name: index + len(card_priority) for index, name in enumerate(PW_CARD_NAMES)
         }
@@ -352,30 +422,15 @@ class QePwInputFileAssembler:
                 ),
             )
         )
-        if control_block is None:
-            control_block = ControlBlock(
-                calculation_type=calculation_type,
-                prefix=prefix,
-                pseudo_dir=pseudo_dir,
-                outdir=outdir,
-            )
-        else:
-            if not isinstance(control_block, ControlBlock):
-                raise TypeError("control_block must inherit from ControlBlock")
-            if control_block.calculation_type is not calculation_type:
-                raise ValueError(
-                    "control_block calculation type disagrees with simulation"
-                )
-            for label, requested, declared in (
-                ("prefix", prefix, control_block.prefix),
-                ("pseudo_dir", pseudo_dir, control_block.pseudo_dir),
-                ("outdir", outdir, control_block.outdir),
-            ):
-                if requested is not None and requested != declared:
-                    raise ValueError(f"{label} disagrees with control_block")
+        control_block = self.control_block or ControlBlock(
+            calculation=self.calculation,
+            prefix=self.prefix,
+            pseudo_dir=self.pseudo_dir,
+            outdir=self.outdir,
+        )
         return QePwInputFile(
             control_block=control_block,
-            unit_cell=unit_cell,
+            unit_cell=self.unit_cell,
             groups=(*namelists, *ordered_cards),
         )
 
@@ -390,7 +445,7 @@ def _structure_groups(
         raise ValueError("coordinate_precision must be a positive integer")
     lattice_matrix = unit_cell.A.magnitude
     if cell_parameters_unit != "alat":
-        conversion_factor = MODEL_SYSTEM_UNIT_CONVERTER.conversion_factor(
+        conversion_factor = ModelSystemUnitConverter.conversion_factor(
             unit_cell.H.unit,
             PhysicalUnit(cell_parameters_unit),
         )

@@ -42,9 +42,9 @@ machine-specific paths and must not be committed.
 ## Scientific and execution boundaries
 
 The pseudopotential directory does not select a pseudopotential. Scientific code
-must still provide a complete `PseudopotentialFile` with explicit metadata,
-filename, byte size, and SHA-256. `PseudopotentialLibrary` only resolves those
-already-selected exact bytes beneath a root explicitly supplied by the caller.
+must still provide a complete `DftPwPseudopotential` with explicit parameterization,
+calculator, filename, byte size, and SHA-256. `PseudopotentialLibrary` only resolves
+those already-selected exact bytes beneath a root explicitly supplied by the caller.
 
 An executable path is deployment information, not reusable permission.
 Calculator execution remains fail-closed and requires a separate explicit
@@ -97,10 +97,10 @@ The marked QE spin-validation tests require two explicit environment variables:
 - `PROJECTKOIOS_VALIDATION_QE_PSEUDOPOTENTIAL_LIBRARY`: absolute root injected
   into `PseudopotentialLibrary`.
 
-The tests author complete Si and Ni `PseudopotentialFile` requirements. The
-library resolves and verifies those exact bytes during each execution workflow;
-it does not select an artifact by element or filename. The invocation remains
-separately authorization-gated:
+The tests author complete Si and Ni `DftPwPseudopotential` declarations. The
+library resolves each declaration to an exact path, which is bound to a
+`QePwPseudopotential` before execution; it does not select an artifact by element
+or filename. The invocation remains separately authorization-gated:
 
 ```bash
 PROJECTKOIOS_VALIDATION_QE_PW_EXECUTABLE=/absolute/path/to/pw.x \

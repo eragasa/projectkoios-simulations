@@ -5,10 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
+    DftPwPseudopotential,
 )
 from projectkoios.simulations.dft.pseudopotential.library import (
     PseudopotentialIntegrityError,
@@ -28,9 +27,8 @@ class PseudopotentialLibraryTest(unittest.TestCase):
             content = b"verified pseudopotential"
             efficiency.write_bytes(content)
             precision.write_bytes(content)
-            required = _file(content)
 
-            resolved = PseudopotentialLibrary(root).resolve(required)
+            resolved = PseudopotentialLibrary(root).resolve(_pseudopotential(content))
 
             self.assertEqual(resolved, efficiency)
 
@@ -41,11 +39,10 @@ class PseudopotentialLibraryTest(unittest.TestCase):
             path.parent.mkdir()
             path.write_bytes(b"other pseudopotential")
 
-            with self.assertRaisesRegex(
-                PseudopotentialIntegrityError,
-                "none matched",
-            ):
-                PseudopotentialLibrary(root).resolve(_file(b"required bytes"))
+            with self.assertRaisesRegex(PseudopotentialIntegrityError, "none matched"):
+                PseudopotentialLibrary(root).resolve(
+                    _pseudopotential(b"required bytes")
+                )
 
     def test_reports_an_unavailable_required_filename(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -55,7 +52,9 @@ class PseudopotentialLibraryTest(unittest.TestCase):
                 PseudopotentialNotFoundError,
                 "unavailable beneath the library",
             ):
-                PseudopotentialLibrary(root).resolve(_file(b"required bytes"))
+                PseudopotentialLibrary(root).resolve(
+                    _pseudopotential(b"required bytes")
+                )
 
     def test_rejects_invalid_library_roots_in_validation_order(self) -> None:
         with self.assertRaisesRegex(TypeError, "root must be a Path"):
@@ -76,7 +75,21 @@ class PseudopotentialLibraryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "nonsymlink directory"):
                 PseudopotentialLibrary(alias)
 
-    def test_rejects_a_symlink_candidate_even_when_its_target_matches(self) -> None:
+    def test_accepts_a_symlink_to_an_exact_file_inside_the_library(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            target = root / "artifacts" / "canonical.upf"
+            target.parent.mkdir()
+            content = b"verified pseudopotential"
+            target.write_bytes(content)
+            alias = root / "Si.upf"
+            alias.symlink_to(target)
+
+            resolved = PseudopotentialLibrary(root).resolve(_pseudopotential(content))
+
+            self.assertEqual(resolved, alias)
+
+    def test_rejects_a_symlink_whose_target_escapes_the_library(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             parent = Path(temporary_directory)
             root = parent / "library"
@@ -86,11 +99,8 @@ class PseudopotentialLibraryTest(unittest.TestCase):
             target.write_bytes(content)
             (root / "Si.upf").symlink_to(target)
 
-            with self.assertRaisesRegex(
-                PseudopotentialIntegrityError,
-                "none matched",
-            ):
-                PseudopotentialLibrary(root).resolve(_file(content))
+            with self.assertRaisesRegex(PseudopotentialIntegrityError, "none matched"):
+                PseudopotentialLibrary(root).resolve(_pseudopotential(content))
 
     def test_rejects_a_candidate_beneath_a_symlinked_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -107,7 +117,7 @@ class PseudopotentialLibraryTest(unittest.TestCase):
                 PseudopotentialNotFoundError,
                 "unavailable beneath the library",
             ):
-                PseudopotentialLibrary(root).resolve(_file(content))
+                PseudopotentialLibrary(root).resolve(_pseudopotential(content))
 
     def test_reports_a_library_root_removed_after_construction(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -120,30 +130,27 @@ class PseudopotentialLibraryTest(unittest.TestCase):
                 PseudopotentialNotFoundError,
                 "library root is unavailable",
             ):
-                library.resolve(_file(b"required bytes"))
+                library.resolve(_pseudopotential(b"required bytes"))
 
-    def test_rejects_an_invalid_requirement(self) -> None:
+    def test_rejects_an_invalid_pseudopotential(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             library = PseudopotentialLibrary(Path(temporary_directory))
 
             with self.assertRaisesRegex(
                 TypeError,
-                "required must inherit from PseudopotentialFile",
+                "pseudopotential must be a DftPwPseudopotential",
             ):
                 library.resolve(object())  # type: ignore[arg-type]
 
 
-def _file(content: bytes) -> PseudopotentialFile:
-    return PseudopotentialFile(
-        pseudopotential=Pseudopotential(
-            symbol="Si",
-            exchange_correlation="PBE",
-            formalism="ultrasoft",
-            relativistic_treatment="scalar-relativistic",
-            valence_electrons=4,
-        ),
-        artifact_format=PseudopotentialArtifactFormat.UPF,
-        artifact_format_version="2.0.1",
+def _pseudopotential(content: bytes) -> DftPwPseudopotential:
+    return DftPwPseudopotential(
+        symbol="Si",
+        exchange_correlation="PBE",
+        formalism="ultrasoft",
+        relativistic_treatment="scalar-relativistic",
+        valence_electrons=4,
+        calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         filename="Si.upf",
         sha256=hashlib.sha256(content).hexdigest(),
         byte_size=len(content),

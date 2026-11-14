@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.base import PwDftScfObject
 from projectkoios.simulations.workflows.pw_dft_scf.convergence.base import (
     PwDftScfEnergyObservation,
@@ -19,7 +19,7 @@ class PwDftScfConvergenceReplayEvidence(PwDftScfObject):
     """Carry provider-normalized observations without copying native artifacts."""
 
     evidence_id: str
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     policy: PwDftScfConvergencePolicy
     initial_observations: tuple[PwDftScfEnergyObservation, ...]
     extension_observations: tuple[PwDftScfEnergyObservation, ...]
@@ -32,8 +32,8 @@ class PwDftScfConvergenceReplayEvidence(PwDftScfObject):
         ):
             if type(value) is not str or not value or value != value.strip():
                 raise ValueError(f"{label} must be nonempty and stripped")
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if type(self.policy) is not PwDftScfConvergencePolicy:
             raise TypeError("policy must be a PwDftScfConvergencePolicy")
         _validate_observations(self.initial_observations, "initial_observations")

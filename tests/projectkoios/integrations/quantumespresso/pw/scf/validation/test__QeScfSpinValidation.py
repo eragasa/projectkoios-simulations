@@ -12,16 +12,22 @@ from projectkoios.integrations.quantumespresso.outputs.pw_stdout import (
     QePwStdoutFileParser,
     QePwStdoutFileResult,
 )
+from projectkoios.integrations.quantumespresso.pseudopotential import (
+    QePwPseudopotential,
+)
+from projectkoios.integrations.quantumespresso.pw.configuration import (
+    QePwConfiguration,
+)
 from projectkoios.integrations.quantumespresso.pw.execution import (
-    QeSimulationExecutor,
+    QePwSimulationExecutor,
 )
-from projectkoios.integrations.quantumespresso.pw.scf.configuration import (
-    QeScfProjectionConfiguration,
-    QeScfSpeciesConfiguration,
+from projectkoios.integrations.quantumespresso.pw.inputfile.base import (
+    QeAtomicSpecies,
 )
-from projectkoios.integrations.quantumespresso.pw.scf.projection import (
-    QeScfInputProjector,
+from projectkoios.integrations.quantumespresso.pw.scf.preparation import (
+    QeScfInputPreparer,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.electronic import (
     DftExchangeCorrelationIdentifierScheme,
     DftExchangeCorrelationModel,
@@ -32,9 +38,7 @@ from projectkoios.simulations.dft.electronic import (
     PwDftElectronicConvergencePolicy,
 )
 from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
+    DftPwPseudopotential,
 )
 from projectkoios.simulations.dft.pseudopotential.library import (
     PseudopotentialLibrary,
@@ -61,30 +65,24 @@ _PW_EXECUTABLE_BYTE_SIZE = 9_673_048
 _RY_TO_EV = 13.605693122994
 _ELECTRONIC_TOLERANCE_RY = 1.0e-8
 
-_SI_PSEUDOPOTENTIAL = PseudopotentialFile(
-    pseudopotential=Pseudopotential(
-        symbol="Si",
-        exchange_correlation="PBE",
-        formalism="USPP",
-        relativistic_treatment="scalar-relativistic",
-        valence_electrons=4,
-    ),
-    artifact_format=PseudopotentialArtifactFormat.UPF,
-    artifact_format_version="2.0.1",
+_SI_PSEUDOPOTENTIAL = DftPwPseudopotential(
+    symbol="Si",
+    exchange_correlation="PBE",
+    formalism="USPP",
+    relativistic_treatment="scalar-relativistic",
+    valence_electrons=4,
+    calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
     filename="Si.pbe-n-rrkjus_psl.1.0.0.UPF",
     sha256="ae3aefd0811f9499dbc4a72f1f9ae02ef4fc7f3568bf6f559b68668719c69e2b",
     byte_size=1_299_382,
 )
-_NI_PSEUDOPOTENTIAL = PseudopotentialFile(
-    pseudopotential=Pseudopotential(
-        symbol="Ni",
-        exchange_correlation="PBE",
-        formalism="NC",
-        relativistic_treatment="scalar-relativistic",
-        valence_electrons=18,
-    ),
-    artifact_format=PseudopotentialArtifactFormat.UPF,
-    artifact_format_version="0",
+_NI_PSEUDOPOTENTIAL = DftPwPseudopotential(
+    symbol="Ni",
+    exchange_correlation="PBE",
+    formalism="NC",
+    relativistic_treatment="scalar-relativistic",
+    valence_electrons=18,
+    calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
     filename="Ni_PBE_TM_2pj.UPF",
     sha256="7f1c19ab3c45648a5ba4f314cc53335311e0fc04cda8502e27150963b21097ae",
     byte_size=588_165,
@@ -108,9 +106,9 @@ def test_unpolarized_si_is_the_spin_symmetric_control(tmp_path: Path) -> None:
         mesh=(14, 14, 14),
         wavefunction_cutoff_ry=40.0,
     )
-    configuration = QeScfProjectionConfiguration(
+    configuration = QePwConfiguration(
         species=(
-            QeScfSpeciesConfiguration(
+            QeAtomicSpecies(
                 symbol="Si",
                 mass_amu=28.086,
                 pseudopotential_filename=_SI_PSEUDOPOTENTIAL.filename,
@@ -118,7 +116,13 @@ def test_unpolarized_si_is_the_spin_symmetric_control(tmp_path: Path) -> None:
         ),
         charge_density_cutoff_ratio=8.0,
         electronic_tolerance_ry=_ELECTRONIC_TOLERANCE_RY,
+        electronic_atol_ry=1.0e-15,
+        magnetic_moment_atol_mu_b=1.0e-12,
         prefix="si-spin-control",
+        pseudo_dir="./",
+        outdir="./tmp/",
+        input_filename="pw.in",
+        coordinate_precision=8,
     )
 
     output, input_text = _execute(
@@ -164,9 +168,9 @@ def test_collinear_ferromagnetic_ni_converges_to_nonzero_magnetization(
         mesh=(12, 12, 12),
         wavefunction_cutoff_ry=100.0,
     )
-    configuration = QeScfProjectionConfiguration(
+    configuration = QePwConfiguration(
         species=(
-            QeScfSpeciesConfiguration(
+            QeAtomicSpecies(
                 symbol="Ni",
                 mass_amu=58.6934,
                 pseudopotential_filename=_NI_PSEUDOPOTENTIAL.filename,
@@ -174,7 +178,13 @@ def test_collinear_ferromagnetic_ni_converges_to_nonzero_magnetization(
         ),
         charge_density_cutoff_ratio=4.0,
         electronic_tolerance_ry=_ELECTRONIC_TOLERANCE_RY,
+        electronic_atol_ry=1.0e-15,
+        magnetic_moment_atol_mu_b=1.0e-12,
         prefix="ni-ferromagnetic",
+        pseudo_dir="./",
+        outdir="./tmp/",
+        input_filename="pw.in",
+        coordinate_precision=8,
     )
 
     output, input_text = _execute(
@@ -216,7 +226,7 @@ def _request(
     evaluation_id: str,
     simulation_id: str,
     structure: StructureResolution,
-    pseudopotential: PseudopotentialFile,
+    pseudopotential: DftPwPseudopotential,
     spin: DftSpinTreatment,
     occupation: DftOccupationPolicy,
     mesh: tuple[int, int, int],
@@ -252,8 +262,8 @@ def _execute(
     *,
     request: PwDftScfRequest,
     structure: StructureResolution,
-    configuration: QeScfProjectionConfiguration,
-    pseudopotential: PseudopotentialFile,
+    configuration: QePwConfiguration,
+    pseudopotential: DftPwPseudopotential,
     working_directory: Path,
 ) -> tuple[QePwStdoutFileResult, str]:
     executable_value = os.environ.get("PROJECTKOIOS_VALIDATION_QE_PW_EXECUTABLE")
@@ -275,20 +285,24 @@ def _execute(
     if _sha256(executable) != _PW_EXECUTABLE_SHA256:
         raise ValueError("QE validation executable SHA-256 does not match QE 7.5")
 
-    projection = QeScfInputProjector(configuration).project(request, structure)
+    prepared_input = QeScfInputPreparer(configuration).prepare(request, structure)
     if tuple(
-        requirement.filename for requirement in projection.external_requirements
+        requirement.filename for requirement in prepared_input.external_requirements
     ) != (pseudopotential.filename,):
-        raise ValueError("QE projection and exact pseudopotential requirement disagree")
-    input_file = projection.artifacts[0]
+        raise ValueError(
+            "QE prepared input and exact pseudopotential requirement disagree"
+        )
+    input_file = prepared_input.artifacts[0]
 
-    # Runtime deployment resolution is deliberately in the production executor.
-    # The injected library verifies the complete authored requirement and never
-    # selects a pseudopotential based only on symbol or filename.
-    QeSimulationExecutor().execute(
-        prepared_input=projection,
-        pseudopotentials=(pseudopotential,),
-        pseudopotential_library=PseudopotentialLibrary(Path(library_value)),
+    # Runtime deployment resolution verifies the complete authored artifact
+    # identity and never selects a pseudopotential by symbol or filename alone.
+    library = PseudopotentialLibrary(Path(library_value))
+    qe_pseudopotential = QePwPseudopotential.from_dict(
+        pseudopotential.to_dict()
+    ).at_path(library.resolve(pseudopotential))
+    QePwSimulationExecutor(
+        prepared_input=prepared_input,
+        pseudopotentials=(qe_pseudopotential,),
         executable=executable,
         working_directory=working_directory,
         output_filename="pw.out",
@@ -296,12 +310,12 @@ def _execute(
         # The repository-wide pytest gate skips this test unless the same
         # invocation carries explicit operator authorization.
         execution_authorized=True,
-    )
+    ).execute()
     return (
-        QePwStdoutFileParser().parse(
-            (working_directory / "pw.out").read_bytes(),
+        QePwStdoutFileParser(
+            payload=(working_directory / "pw.out").read_bytes(),
             output_file=QePwStdoutFile(relative_path="pw.out"),
-        ),
+        ).parse(),
         input_file.content.decode("ascii"),
     )
 

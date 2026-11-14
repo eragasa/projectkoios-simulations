@@ -2,8 +2,8 @@
 
 - `PwDftRelaxationCampaign` binds application identity, integration identity,
   and a neutral `PwDftRelaxationRequest`.
-- `PwDftRelaxationComposer` selects a registered public projection integration.
-- `PwDftRelaxationCompositionResult` returns projected native input text and a
+- `PwDftRelaxationComposer` selects a registered public input-preparation integration.
+- `PwDftRelaxationCompositionResult` returns prepared native input text and a
   non-authorizing external handoff.
 - `PwDftRelaxationExecutionHandoff` cannot represent execution approval.
 

@@ -1,6 +1,6 @@
 # Silicon VASP single-SCF integration
 
-This directory retains a static VASP-native projection for a primitive-silicon
+This directory retains static VASP-native prepared input for a primitive-silicon
 SCF calculation. The rendered `INCAR`, `KPOINTS`, `POSCAR`, and
 `calculator-input-record.json` files are inspection examples; this repository does not
 include an application runner that regenerates or executes them.

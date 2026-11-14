@@ -1,0 +1,40 @@
+{
+  "calculator": "vasp",
+  "workflow": {
+    "convergence": {
+      "campaign_id": "silicon-cross-vasp",
+      "kind": "grid",
+      "mesh_densities": [
+        4,
+        6,
+        8
+      ],
+      "policy": {
+        "cutoff_increment_ev": 50.0,
+        "extension_steps": 2,
+        "maximum_cutoff_ev": 1200.0,
+        "maximum_grid_points": 80,
+        "maximum_mesh_density": 20,
+        "mesh_increment": 2,
+        "required_consecutive_deltas": 2,
+        "tolerance_mev_per_atom": 1.0
+      },
+      "wavefunction_cutoffs_ev": [
+        300.0,
+        350.0,
+        400.0
+      ]
+    },
+    "runtime": {
+      "maximum_internal_firings": 1000
+    },
+    "schema_version": 1,
+    "simulation": {
+      "byte_size": 1782,
+      "representation": "pw-dft-scf",
+      "schema_version": 1,
+      "sha256": "d1946c081ac513a4f8deaa920dde8ff3ddbd1583cec4ea1c8b61f796a1443c7f",
+      "simulation_id": "Si.PrimitiveUnitCell.VASP.SCF.Single"
+    }
+  }
+}

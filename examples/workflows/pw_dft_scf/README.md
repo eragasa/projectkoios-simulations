@@ -6,20 +6,26 @@
 
 | Integration | Single | K-point | Cutoff | Joint grid |
 | --- | --- | --- | --- | --- |
-| Quantum ESPRESSO | `qe-single.toml` | `qe-kpoint.toml` | `qe-cutoff.toml` | `qe-grid.toml` |
-| VASP | `vasp-single.toml` | `vasp-kpoint.toml` | `vasp-cutoff.toml` | `vasp-grid.toml` |
+| Quantum ESPRESSO | `qe-single.json` | `qe-kpoint.json` | `qe-cutoff.json` | `qe-grid.json` |
+| VASP | `vasp-single.json` | `vasp-kpoint.json` | `vasp-cutoff.json` | `vasp-grid.json` |
 
-The TOML documents select a stable integration, an exact authenticated base
-simulation record, optional convergence coordinates and policy, and a
-calculator-input projection profile. They do not reconstruct scientific intent,
-identify executables, or carry execution authority. The base records live in
+Each JSON document is the canonical output of its adjacent standalone Python
+example, such as `campaigns/qe_grid.py`. Single-calculation examples construct
+provider-owned workflow configurations; convergence examples construct
+`QePwScfConvergenceWorkflow` or `VaspPwScfConvergenceWorkflow`. Each document
+owns an exact simulation reference, typed SCF state, and optional replay events.
+Provider input-assembly configuration belongs to the operational runner rather
+than the scientific workflow declaration. These files do not identify an
+executable or carry execution authority. The authenticated base records live in
 [`../../libraries/simulations`](../../libraries/simulations/README.md).
 
 ## Comparisons and structures
 
-`comparisons/` contains the single-SCF and three convergence comparisons.
-Relative campaign paths resolve within this directory. `structures/catalog.toml`
-is the exact manifest-backed structure library used by the tools configuration.
+`comparisons/` contains the single-SCF and three convergence comparisons as
+canonical typed JSON. Relative campaign paths resolve within this directory;
+comparison tools parse the JSON records and do not execute Python configuration.
+`structures/catalog.toml` is the exact manifest-backed structure library used by
+the tools configuration.
 It records the representation, schema version, byte size, SHA-256, and immutable
 transfer provenance of each reviewed cell.
 

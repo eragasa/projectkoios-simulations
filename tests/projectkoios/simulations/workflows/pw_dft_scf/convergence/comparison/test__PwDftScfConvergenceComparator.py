@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from typing import TypedDict
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.workflows.pw_dft_scf.convergence.base import (
     PwDftScfConvergenceCoordinate,
     PwDftScfEnergyObservation,
@@ -83,7 +83,7 @@ class PwDftScfConvergenceComparatorTest(unittest.TestCase):
             (0.1, 0.1),
         )
         self.assertIn(
-            "Cutoff coordinates retain backend- and pseudopotential-specific "
+            "Cutoff coordinates retain calculator- and pseudopotential-specific "
             "basis meanings even when expressed in the same energy unit.",
             analysis.qualifications,
         )
@@ -124,7 +124,7 @@ class PwDftScfConvergenceComparatorTest(unittest.TestCase):
     def test_rejects_comparison_under_different_policies(self) -> None:
         left = _test(
             test_id="left-kpoints",
-            integration_id="vasp",
+            integration_id=CalculatorIntegrationEnum.VASP,
             kind=PwDftScfConvergenceTestKind.K_POINTS,
             evidence_id="left-evidence",
             coordinates=_KPOINT_COORDINATES,
@@ -137,7 +137,7 @@ class PwDftScfConvergenceComparatorTest(unittest.TestCase):
         }
         right = _test(
             test_id="right-kpoints",
-            integration_id="quantum-espresso",
+            integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
             kind=PwDftScfConvergenceTestKind.K_POINTS,
             evidence_id="right-evidence",
             coordinates=_KPOINT_COORDINATES,
@@ -180,7 +180,7 @@ def _compare(
         input_alignment_id="silicon-scf-input-alignment-v1",
         left=_test(
             test_id=f"vasp-{kind.value}",
-            integration_id="vasp",
+            integration_id=CalculatorIntegrationEnum.VASP,
             kind=kind,
             evidence_id=f"vasp-{kind.value}-evidence",
             coordinates=coordinates,
@@ -189,7 +189,7 @@ def _compare(
         ),
         right=_test(
             test_id=f"qe-{kind.value}",
-            integration_id="quantum-espresso",
+            integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
             kind=kind,
             evidence_id=f"qe-{kind.value}-evidence",
             coordinates=coordinates,
@@ -203,7 +203,7 @@ def _compare(
 def _test(
     *,
     test_id: str,
-    integration_id: str,
+    integration_id: CalculatorIntegrationEnum,
     kind: PwDftScfConvergenceTestKind,
     evidence_id: str,
     coordinates: tuple[tuple[int, float], ...],
@@ -212,7 +212,7 @@ def _test(
 ) -> PwDftScfConvergenceTest:
     return PwDftScfConvergenceTest(
         test_id=test_id,
-        integration_id=CalculatorIntegrationId(value=integration_id),
+        integration_id=integration_id,
         kind=kind,
         observations=tuple(
             PwDftScfEnergyObservation(

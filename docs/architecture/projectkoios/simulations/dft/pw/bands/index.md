@@ -6,17 +6,18 @@ Setyawan--Curtarolo 2010 standard-cell and band-path catalog. It deliberately
 does **not** define a calculator runner, XML parser, crystal-symmetry inference,
 band-gap analyzer, plotting policy, or scientific acceptance rule.
 
-`PwDftSimulation.unit_cell` is the sole lattice source. A
-`PwDftBandsSimulation` composes that base simulation with a `BandPath` and
-requires `calculation_type = bands`. Providers receive the composed record;
-they may not accept an unbound path with an independent lattice.
+`ResolvedPwDftSimulation.unit_cell` is the sole lattice source. A
+`PwDftBandsSimulation` composes that resolved simulation with a `BandPath`.
+Provider integrations select their own native band-calculation enum while
+translating the composed record; they may not accept an unbound path with an
+independent lattice.
 
 ## Data flow
 
 ```text
 cell-specific declared path
         |
-        +--> provider input projection --> calculator execution
+        +--> provider input preparation --> calculator execution
                                              |
                                              v
                                   native structured output
@@ -100,7 +101,7 @@ lattice into its own module:
 
 The mathematical definitions represented by the golden fixture are attributed
 to Setyawan and Curtarolo. The Python architecture, validation, formula
-evaluation, test harness, and provider projection are Project Koios work; no
+evaluation, test harness, and provider preparation are Project Koios work; no
 AFLOW source code is included.
 
 The Bravais identity is explicit and caller-declared: the caller supplies one
@@ -150,7 +151,7 @@ direct-basis transform. Its human-readable `convention` remains presentation
 metadata rather than the only provenance source.
 
 The paper defines path topology, not a universal number of interpolated samples.
-QE and VASP projection retain their explicit provider-level sampling controls.
+QE and VASP preparation retain their explicit provider-level sampling controls.
 A typical binding is:
 
 ```python

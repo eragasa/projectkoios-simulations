@@ -4,4 +4,4 @@ Native NSCF declarations:
 
 - `QeNscfOccupations`
 - `QeNscfKPoint`
-- `QeNscfProjectionConfiguration`
+- `QePwNscfConfiguration`

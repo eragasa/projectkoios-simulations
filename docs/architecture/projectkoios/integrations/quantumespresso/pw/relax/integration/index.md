@@ -1,4 +1,4 @@
 # `relax.integration`
 
-`QePwRelaxIntegration` binds fixed-cell QE projection to the calculator-neutral
+`QePwRelaxIntegration` binds fixed-cell QE input preparation to the calculator-neutral
 relaxation contract.

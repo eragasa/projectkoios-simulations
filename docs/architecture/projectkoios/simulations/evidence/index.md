@@ -75,7 +75,7 @@ The evidence layer does not own:
 - provider parsing or native input generation;
 - convergence or formation-energy acceptance policy;
 - a guarantee of numerical correctness; or
-- a claim that differently projected calculations are scientifically
+- a claim that differently prepared calculations are scientifically
   compatible.
 
 See [`implementation.md`](implementation.md) for the planned record and codec

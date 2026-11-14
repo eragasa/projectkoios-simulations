@@ -17,7 +17,7 @@ flowchart TD
     subgraph relax[pw_dft_relaxation]
         relaxCampaign[Campaign and input composition]
         relaxHandoff[External-authority-required handoff]
-        relaxInventory[Projection and handoff name inventory]
+        relaxInventory[Preparation and handoff name inventory]
     end
 
     workflows --> scfConfig
@@ -64,15 +64,15 @@ provider artifacts.
 flowchart LR
     request[Neutral relaxation request]
     integration[Selected integration ID]
-    projection[Input projection wrapper]
+    preparation[Input preparation action]
     prepared[CalculatorInputRecord]
     external[Required external inputs]
     handoff[Non-authorizing execution handoff]
 
-    request --> projection
-    integration --> projection
-    projection --> prepared
-    projection --> external
+    request --> preparation
+    integration --> preparation
+    preparation --> prepared
+    preparation --> external
     prepared --> handoff
     external --> handoff
 ```

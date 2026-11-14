@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from projectkoios.integrations.quantumespresso.pseudopotential import (
-    QePseudopotentialFile,
+    QePwPseudopotential,
 )
 from projectkoios.integrations.quantumespresso.pw.data_extraction import (
     QePlaneWaveFrameExtractor,
@@ -34,7 +34,7 @@ def authenticate_retained_provider(
     run_root: Path,
     manifest: QeWannier90PlaneWaveArtifactManifest,
     qexsd: QeQexsdData,
-    pseudopotentials: tuple[QePseudopotentialFile, ...],
+    pseudopotentials: tuple[QePwPseudopotential, ...],
     overlap_metric: QeWavefunctionOverlapMetric,
     eigenvalue_unit: ModelSystemUnit,
     hamiltonian_unit: ModelSystemUnit,

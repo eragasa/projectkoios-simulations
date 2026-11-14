@@ -10,7 +10,7 @@ from projectkoios.simulations.dft.electronic import (
     DftExchangeCorrelationModel,
     DftSpinTreatment,
 )
-from projectkoios.simulations.dft.pseudopotential import PseudopotentialFile
+from projectkoios.simulations.dft.pseudopotential import DftPwPseudopotential
 from projectkoios.simulations.dft.pw.simulation import (
     PwDftSimulation,
     ResolvedPwDftSimulation,
@@ -26,7 +26,7 @@ from projectkoios.simulations.structure import (
 
 def silicon_structure_resolution() -> StructureResolution:
     # Reuse the reviewed manifest record so tests exercise the same exact
-    # dependency identity that production projectors receive.
+    # dependency identity that production input preparers receive.
     library = StructureLibraryManifestLoader(
         (
             Path(__file__).resolve().parents[5]
@@ -76,7 +76,7 @@ def resolved_pw_dft_simulation(
     *,
     charge: DftChargeState | None = None,
     spin: DftSpinTreatment | None = None,
-    pseudopotentials: tuple[PseudopotentialFile, ...] = (),
+    pseudopotentials: tuple[DftPwPseudopotential, ...] = (),
 ) -> ResolvedPwDftSimulation:
     structure = unit_cell_structure_resolution(unit_cell)
     return ResolvedPwDftSimulation(

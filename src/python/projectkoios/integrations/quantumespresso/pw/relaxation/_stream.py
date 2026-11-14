@@ -103,7 +103,7 @@ class QeRelaxationTrajectoryStreamParser:
         summary: QePwStdoutFileResult | None = None,
         output_file: QePwStdoutFile | None = None,
     ) -> QeRelaxationTrajectory:
-        """Finalize decoding and parse the compact trajectory projection once."""
+        """Finalize decoding and parse the compact trajectory summary once."""
         if self._finished:
             raise RuntimeError("trajectory stream parser is already finished")
         if summary is not None and type(summary) is not QePwStdoutFileResult:
@@ -120,10 +120,10 @@ class QeRelaxationTrajectoryStreamParser:
         retained = bytes(self._retained)
         if summary is None:
             assert output_file is not None
-            summary = QePwStdoutFileParser().parse(
-                retained,
+            summary = QePwStdoutFileParser(
+                payload=retained,
                 output_file=output_file,
-            )
+            ).parse()
         return QeRelaxationTrajectoryParser().parse(
             retained,
             calculation=self.calculation,
@@ -205,7 +205,7 @@ def extract_streamed_relaxation_sources(
     stdout_relative_path: str = "pw.out",
     stderr_relative_path: str = "pw.err",
 ) -> tuple[QePwCapturedStreamData, QeRelaxationTrajectory]:
-    """Tee stdout once, parse a compact projection, then identify stored bytes."""
+    """Tee stdout once, parse a compact summary, then identify stored bytes."""
     if not isinstance(stdout_destination, Path):
         raise TypeError("stdout_destination must be a Path")
     if not stdout_destination.parent.is_dir() or stdout_destination.parent.is_symlink():
@@ -233,10 +233,10 @@ def extract_streamed_relaxation_sources(
         sha256=hashlib.sha256(stderr_payload).hexdigest(),
         byte_size=len(stderr_payload),
     )
-    stderr = QePwStderrFileParser().parse(
-        stderr_payload,
+    stderr = QePwStderrFileParser(
+        payload=stderr_payload,
         output_file=QePwStderrFile(relative_path=stderr_relative_path),
-    )
+    ).parse()
     return (
         QePwCapturedStreamData(
             stdout_artifact=stdout_artifact,

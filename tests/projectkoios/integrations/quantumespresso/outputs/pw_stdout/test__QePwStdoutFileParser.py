@@ -55,11 +55,11 @@ JOB DONE.
 
 class QePwStdoutFileParserTest(unittest.TestCase):
     def test_parse_uses_native_units_and_last_energy(self) -> None:
-        parser = QePwStdoutFileParser()
-        output = parser.parse(
-            PW_OUTPUT,
+        parser = QePwStdoutFileParser(
+            payload=PW_OUTPUT,
             output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
         )
+        output = parser.parse()
 
         self.assertIsInstance(parser, QeOutputFileParser)
         self.assertIsInstance(output, QeOutputFileResult)
@@ -74,10 +74,10 @@ class QePwStdoutFileParserTest(unittest.TestCase):
         self.assertEqual(output.scf_iteration_count, 2)
 
     def test_parse_retains_optimizer_and_post_relaxation_observations(self) -> None:
-        output = QePwStdoutFileParser().parse(
-            RELAX_OUTPUT,
+        output = QePwStdoutFileParser(
+            payload=RELAX_OUTPUT,
             output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
-        )
+        ).parse()
 
         self.assertTrue(output.geometry_optimization_converged)
         self.assertEqual(output.bfgs_scf_cycle_count, 7)
@@ -122,13 +122,15 @@ class QePwStdoutFileParserTest(unittest.TestCase):
         self.assertEqual(output.scf_nonconvergence_count, 0)
 
     def test_parse_fixed_cell_bfgs_energy_change(self) -> None:
-        output = QePwStdoutFileParser().parse(
-            b"energy new = -10.000900 Ry\n"
-            b"bfgs converged in 3 scf cycles and 2 bfgs steps\n"
-            b"End of BFGS Geometry Optimization\n"
-            b"Final energy = -10.001000 Ry\n",
+        output = QePwStdoutFileParser(
+            payload=(
+                b"energy new = -10.000900 Ry\n"
+                b"bfgs converged in 3 scf cycles and 2 bfgs steps\n"
+                b"End of BFGS Geometry Optimization\n"
+                b"Final energy = -10.001000 Ry\n"
+            ),
             output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
-        )
+        ).parse()
 
         self.assertEqual(output.bfgs_objective_kind, "energy")
         self.assertAlmostEqual(output.bfgs_energy_change_ry, 0.0001)
@@ -136,30 +138,32 @@ class QePwStdoutFileParserTest(unittest.TestCase):
         self.assertIsNone(output.final_enthalpy_ry)
 
     def test_parse_counts_native_scf_nonconvergence(self) -> None:
-        output = QePwStdoutFileParser().parse(
-            b"convergence NOT achieved after 100 iterations\n",
+        output = QePwStdoutFileParser(
+            payload=b"convergence NOT achieved after 100 iterations\n",
             output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
-        )
+        ).parse()
 
         self.assertFalse(output.scf_converged)
         self.assertEqual(output.scf_nonconvergence_count, 1)
 
     def test_parse_retains_left_handed_warning_as_observation(self) -> None:
-        output = QePwStdoutFileParser().parse(
-            b"axis vectors are left-handed\nJOB DONE.\n",
+        output = QePwStdoutFileParser(
+            payload=b"axis vectors are left-handed\nJOB DONE.\n",
             output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
-        )
+        ).parse()
 
         self.assertTrue(output.left_handed_axis_warning)
         self.assertTrue(output.job_completed)
 
     def test_parse_retains_collinear_magnetization_in_native_units(self) -> None:
-        output = QePwStdoutFileParser().parse(
-            b"     total magnetization       =     -0.74 Bohr mag/cell\n"
-            b"     absolute magnetization    =      0.83 Bohr mag/cell\n"
-            b"JOB DONE.\n",
+        output = QePwStdoutFileParser(
+            payload=(
+                b"     total magnetization       =     -0.74 Bohr mag/cell\n"
+                b"     absolute magnetization    =      0.83 Bohr mag/cell\n"
+                b"JOB DONE.\n"
+            ),
             output_file=QePwStdoutFile.from_prefix(prefix="nickel"),
-        )
+        ).parse()
 
         self.assertEqual(
             output.total_magnetization_bohr_magneton_per_cell,
@@ -171,10 +175,10 @@ class QePwStdoutFileParserTest(unittest.TestCase):
         )
 
     def test_parse_accepts_fortran_double_exponents(self) -> None:
-        output = QePwStdoutFileParser().parse(
-            b"! total energy = -1.234500D+01 Ry\nJOB DONE.\n",
+        output = QePwStdoutFileParser(
+            payload=b"! total energy = -1.234500D+01 Ry\nJOB DONE.\n",
             output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
-        )
+        ).parse()
 
         self.assertEqual(output.total_energy_ry, -12.345)
         self.assertTrue(output.job_completed)
@@ -184,10 +188,10 @@ class QePwStdoutFileParserTest(unittest.TestCase):
             QuantumEspressoOutputFileError,
             "no supported pw.x stdout observations",
         ):
-            QePwStdoutFileParser().parse(
-                b"not calculator output\n",
+            QePwStdoutFileParser(
+                payload=b"not calculator output\n",
                 output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
-            )
+            ).parse()
 
 
 if __name__ == "__main__":

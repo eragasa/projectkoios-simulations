@@ -1,6 +1,6 @@
 # `PwDftRelaxationRequest`
 
-Declare one backend-independent structural-relaxation projection request.
+Declare one calculator-independent structural-relaxation workflow request.
 
 ## Members
 

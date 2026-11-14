@@ -13,7 +13,7 @@ class PwDftRelaxationIntegrationTest(unittest.TestCase):
         self.assertTrue(inspect.isabstract(PwDftRelaxationIntegration))
         self.assertEqual(
             PwDftRelaxationIntegration.__abstractmethods__,
-            frozenset({"description", "project"}),
+            frozenset({"description", "prepare"}),
         )
 
 

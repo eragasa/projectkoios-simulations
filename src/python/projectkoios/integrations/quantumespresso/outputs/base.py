@@ -54,14 +54,19 @@ class QeOutputFileResult[OutputFileT: QeOutputFile]:
             raise TypeError("output_file must be a QeOutputFile")
 
 
+@dataclass(frozen=True, slots=True)
 class QeOutputFileParser[OutputFileT: QeOutputFile](ABC):
-    """Nominal generic base for one output-file parser implementation."""
+    """Initialized nominal base for one output-file parser implementation."""
+
+    payload: bytes
+    output_file: OutputFileT
+
+    def __post_init__(self) -> None:
+        if type(self.payload) is not bytes:
+            raise TypeError("output payload must be bytes")
+        if not isinstance(self.output_file, QeOutputFile):
+            raise TypeError("output_file must be a QeOutputFile")
 
     @abstractmethod
-    def parse(
-        self,
-        payload: bytes,
-        *,
-        output_file: OutputFileT,
-    ) -> QeOutputFileResult[OutputFileT]:
-        """Parse one bounded payload correlated to its file declaration."""
+    def parse(self) -> QeOutputFileResult[OutputFileT]:
+        """Parse the bounded payload correlated to its file declaration."""

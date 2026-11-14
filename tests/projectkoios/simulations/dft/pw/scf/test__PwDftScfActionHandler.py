@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.dft.pw.scf.actions import (
     AnalyzePwDftScfOutput,
@@ -151,7 +151,7 @@ def _observation() -> PwDftScfObservation:
         converged=True,
         completed=True,
         native_artifact=PwDftScfNativeArtifact(
-            integration_id=CalculatorIntegrationId(value="mock"),
+            integration_id=CalculatorIntegrationEnum.ABINIT,
             artifact_id="mock/output",
             sha256="a" * 64,
             byte_size=100,
@@ -167,10 +167,10 @@ class _FakeIntegration(PwDftScfIntegration):
         self.analyzed_artifact_ids: list[str] = []
 
     @property
-    def integration_id(self) -> CalculatorIntegrationId:
-        return CalculatorIntegrationId(value="fake")
+    def integration_id(self) -> CalculatorIntegrationEnum:
+        return CalculatorIntegrationEnum.ABINIT
 
-    def project(
+    def prepare(
         self,
         request: PwDftScfRequest,
         structure: StructureResolution,

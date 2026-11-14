@@ -124,6 +124,6 @@ lattice-vector options for fixed-cell `relax`, and requires lattice-vector
 options for `vc-relax`.
 
 The relationship between `ion_dynamics` and `cell_dynamics` is checked when the
-`vc-relax` input is projected. An incompatible declaration may therefore be
+`vc-relax` input is assembled. An incompatible declaration may therefore be
 loaded into typed records, but it cannot be rendered or passed to calculator
 execution.

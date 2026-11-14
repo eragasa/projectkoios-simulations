@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from projectkoios.integrations.quantumespresso.pseudopotential import (
-    QePseudopotentialFile,
+    QePwPseudopotential,
 )
 from projectkoios.integrations.quantumespresso.pw.inputfile.model import (
     QePwInputFile,
@@ -17,7 +17,7 @@ class QuantumEspressoSimulation:
     """Bundle one ``pw.x`` input with exact external pseudopotential identities."""
 
     input_file: QePwInputFile
-    pseudopotentials: tuple[QePseudopotentialFile, ...]
+    pseudopotentials: tuple[QePwPseudopotential, ...]
     input_filename: str = "pw.in"
     output_filename: str = "pw.out"
 
@@ -29,12 +29,12 @@ class QuantumEspressoSimulation:
         if not self.pseudopotentials:
             raise ValueError("simulation must identify at least one pseudopotential")
         if any(
-            type(pseudopotential) is not QePseudopotentialFile
+            type(pseudopotential) is not QePwPseudopotential
             for pseudopotential in self.pseudopotentials
         ):
-            raise TypeError(
-                "pseudopotentials must contain QePseudopotentialFile values"
-            )
+            raise TypeError("pseudopotentials must contain QePwPseudopotential values")
+        if any(item.path is None for item in self.pseudopotentials):
+            raise ValueError("QE PW pseudopotentials must have deployment paths")
         symbols = tuple(item.symbol for item in self.pseudopotentials)
         filenames = tuple(item.filename for item in self.pseudopotentials)
         if len(set(symbols)) != len(symbols):

@@ -6,11 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
-)
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
+from projectkoios.simulations.dft.pseudopotential import DftPwPseudopotential
 from projectkoios.simulations.dft.pw.relaxation import (
     PwDftCellRelaxationMode,
     PwDftRelaxationSpecification,
@@ -42,7 +39,7 @@ from tests.projectkoios.simulations.library.support import silicon_scf_specifica
 
 _REVIEWED_MANIFEST_BYTE_SIZE = 3175
 _REVIEWED_MANIFEST_SHA256 = (
-    "1e013edcfd46214179190d2d2047881f45ea7d7272a2cc89cc3ad18713553d46"
+    "8fd5a09fc6bf0fe0b17e565d657e4be350f2fe804bd4b3bcb1f43365c5d976d1"
 )
 
 
@@ -371,16 +368,13 @@ def _fixture(
     StructureLibrary,
 ]:
     pseudopotential_content = b"exact silicon pseudopotential"
-    pseudopotential = PseudopotentialFile(
-        pseudopotential=Pseudopotential(
-            symbol="Si",
-            exchange_correlation="PBE",
-            formalism="ultrasoft",
-            relativistic_treatment="scalar-relativistic",
-            valence_electrons=4,
-        ),
-        artifact_format=PseudopotentialArtifactFormat.UPF,
-        artifact_format_version="2.0.1",
+    pseudopotential = DftPwPseudopotential(
+        symbol="Si",
+        exchange_correlation="PBE",
+        formalism="ultrasoft",
+        relativistic_treatment="scalar-relativistic",
+        valence_electrons=4,
+        calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         filename="Si.upf",
         sha256=hashlib.sha256(pseudopotential_content).hexdigest(),
         byte_size=len(pseudopotential_content),

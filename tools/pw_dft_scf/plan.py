@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from projectkoios.simulations.workflows.pw_dft_scf.recipe import (
-    PwDftScfCutoffConvergenceRecipe,
+    PwDftScfEncutConvergenceRecipe,
     PwDftScfGridConvergenceRecipe,
     PwDftScfKpointConvergenceRecipe,
 )
@@ -18,7 +18,7 @@ from tools.pw_dft_scf.environment import (
 
 _CONVERGENCE_RECIPE_TYPES = (
     PwDftScfKpointConvergenceRecipe,
-    PwDftScfCutoffConvergenceRecipe,
+    PwDftScfEncutConvergenceRecipe,
     PwDftScfGridConvergenceRecipe,
 )
 
@@ -37,7 +37,7 @@ class ConvergencePlanRunner:
             raise ValueError("campaign must declare a convergence recipe")
         return {
             "campaign_id": recipe.campaign_id,
-            "integration_id": loaded.campaign.integration_id.value,
+            "integration_id": loaded.campaign.integration_id.to_wire(),
             "recipe_type": type(recipe).__name__,
             "structure_id": loaded.structure_id,
             "coordinates": [

@@ -15,8 +15,9 @@ from projectkoios.integrations.quantumespresso.pw2wannier90.execution import (  
     QePw2Wannier90Runner,
     QePw2Wannier90RunRequest,
 )
-from projectkoios.integrations.quantumespresso.pw2wannier90.projection import (  # noqa: E501
-    QePw2Wannier90InputProjector,
+from projectkoios.integrations.quantumespresso.pw2wannier90.preparation import (  # noqa: E501
+    QePwToWannier90Inputs,
+    QePwToWannier90PreparedInputs,
 )
 
 
@@ -24,14 +25,14 @@ class QePw2Wannier90RunnerTest(unittest.TestCase):
     def test_render_only_requires_no_execution_resources(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "rendered"
-            projection, _, _, _ = _resources(Path(directory))
+            prepared_inputs, _, _, _ = _resources(Path(directory))
 
-            result = QePw2Wannier90Runner().run(
+            result = QePw2Wannier90Runner(
                 QePw2Wannier90RunRequest(
-                    projection=projection,
+                    prepared_inputs=prepared_inputs,
                     output_directory=output,
                 )
-            )
+            ).run()
 
             self.assertFalse(result.execution_requested)
             self.assertTrue((output / "pw2wan.in").is_file())
@@ -42,7 +43,7 @@ class QePw2Wannier90RunnerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             output = root / "run"
-            projection, manifest_path, state_root, nnkp = _resources(root)
+            prepared_inputs, manifest_path, state_root, nnkp = _resources(root)
             executable = root / "pw2wannier90.x"
             executable.write_text(
                 "#!/bin/sh\n"
@@ -55,9 +56,9 @@ class QePw2Wannier90RunnerTest(unittest.TestCase):
             executable.chmod(0o755)
             executable_payload = executable.read_bytes()
 
-            result = QePw2Wannier90Runner().run(
+            result = QePw2Wannier90Runner(
                 QePw2Wannier90RunRequest(
-                    projection=projection,
+                    prepared_inputs=prepared_inputs,
                     output_directory=output,
                     execute=True,
                     executable=executable,
@@ -68,7 +69,7 @@ class QePw2Wannier90RunnerTest(unittest.TestCase):
                     saved_state_source_root=state_root,
                     timeout_seconds=30.0,
                 )
-            )
+            ).run()
 
             self.assertTrue(result.execution_requested)
             self.assertTrue((output / "tmp/system.save/wfc1.dat").is_file())
@@ -82,7 +83,7 @@ class QePw2Wannier90RunnerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             output = root / "run"
-            projection, manifest_path, state_root, nnkp = _resources(root)
+            prepared_inputs, manifest_path, state_root, nnkp = _resources(root)
             manifest_path.write_bytes(manifest_path.read_bytes() + b"\n")
             executable = root / "pw2wannier90.x"
             executable.write_text("#!/bin/sh\nexit 0\n", encoding="ascii")
@@ -90,9 +91,9 @@ class QePw2Wannier90RunnerTest(unittest.TestCase):
             executable_payload = executable.read_bytes()
 
             with self.assertRaisesRegex(ValueError, "manifest hash mismatch"):
-                QePw2Wannier90Runner().run(
+                QePw2Wannier90Runner(
                     QePw2Wannier90RunRequest(
-                        projection=projection,
+                        prepared_inputs=prepared_inputs,
                         output_directory=output,
                         execute=True,
                         executable=executable,
@@ -105,13 +106,13 @@ class QePw2Wannier90RunnerTest(unittest.TestCase):
                         saved_state_source_root=state_root,
                         timeout_seconds=30.0,
                     )
-                )
+                ).run()
             self.assertFalse(output.exists())
 
 
 def _resources(
     root: Path,
-) -> tuple[object, Path, Path, Path]:
+) -> tuple[QePwToWannier90PreparedInputs, Path, Path, Path]:
     state_root = root / "state"
     save = state_root / "system.save"
     save.mkdir(parents=True)
@@ -167,8 +168,8 @@ def _resources(
     manifest_path.write_bytes(manifest_payload)
     nnkp = root / "silicon.nnkp"
     nnkp.write_bytes(b"nnkp\n")
-    projection = QePw2Wannier90InputProjector().project(
-        QePw2Wannier90InputConfiguration(
+    prepared_inputs = QePwToWannier90Inputs(
+        configuration=QePw2Wannier90InputConfiguration(
             prefix="system",
             outdir="./tmp/",
             seedname="silicon",
@@ -186,8 +187,8 @@ def _resources(
                 manifest_payload
             ).hexdigest(),
         )
-    )
-    return projection, manifest_path, state_root, nnkp
+    ).prepare()
+    return prepared_inputs, manifest_path, state_root, nnkp
 
 
 if __name__ == "__main__":

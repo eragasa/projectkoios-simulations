@@ -1,4 +1,4 @@
-# VASP line-mode projection and `vasprun.xml` band extraction
+# VASP line-mode preparation and `vasprun.xml` band extraction
 
 This component renders a cell-bound `PwDftBandsSimulation` as VASP line-mode
 `KPOINTS` and correlates the resulting structured `vasprun.xml` data with that
@@ -49,14 +49,14 @@ continuous branch contributes `3*N` rows, not `3*N+1`.
 
 Separate `BandPathBranch` records remain separate segment groups. The writer
 does not create a segment across a declared discontinuity. A calculator-neutral
-`SetyawanCurtaroloPathDefinition` can be bound before projection; the VASP
+`SetyawanCurtaroloPathDefinition` can be bound before preparation; the VASP
 writer consumes its validated, basis-transformed `PwDftBandsSimulation` without
 owning a second path catalog.
 
 ## `VaspBandDataExtractor`
 
 The extractor requires `VaspDataSources` containing parsed `vasprun.xml` data
-and the same `PwDftBandsSimulation` used for projection. Before interpreting the
+and the same `PwDftBandsSimulation` used for preparation. Before interpreting the
 path, it compares the source-ordered initial XML lattice vectors, atom symbols,
 and fractional positions with `calculation.simulation.unit_cell`. A reordered
 or different basis is rejected even when crystal symmetry would make it

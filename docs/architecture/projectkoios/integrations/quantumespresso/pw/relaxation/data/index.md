@@ -31,7 +31,7 @@ remains the responsibility of that parser.
 `QeRelaxDataExtractor.extract_stream()` and
 `QeVcRelaxDataExtractor.extract_stream()` tee binary stdout exactly once to a
 new destination while feeding a compact incremental trajectory/summary
-projection. Full stdout is not buffered. SHA-256 is computed from the completed
+summary. Full stdout is not buffered. SHA-256 is computed from the completed
 stored artifact after the tee leaves the process-output hot path. The ordinary
 offline `extract()` methods remain available.
 

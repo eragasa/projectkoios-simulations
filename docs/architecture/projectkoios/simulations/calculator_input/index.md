@@ -3,10 +3,9 @@
 ## Status
 
 An initial protected-core implementation now provides exact artifacts, exact
-external requirements, neutral-to-native mappings, source references, and the
-content-addressed `CalculatorInputRecord`. Existing QE/VASP SCF and relaxation
-renderers still require atomic migration from their older rendered-input return
-shapes before every calculator input is emitted through this record.
+external requirements, source references, and the content-addressed
+`CalculatorInputRecord`. Maintained QE/VASP SCF and relaxation preparers emit
+this record directly from exact native bytes and external requirements.
 
 ## Purpose
 
@@ -25,11 +24,10 @@ that required files are installed, or record a result.
 The record contains:
 
 - complete `SimulationRecord` identity through an acyclic content reference;
-- `CalculatorIntegrationId`;
+- `CalculatorIntegrationEnum`;
 - calculator-input representation and schema version;
 - ordered rendered `CalculatorInputArtifact` records;
 - ordered exact `CalculatorExternalInputRequirement` records;
-- explicit mapping observations for neutral charge and spin intent;
 - byte size and SHA-256 for each rendered artifact;
 - deterministic aggregate identity; and
 - immutable preparation provenance.
@@ -42,23 +40,23 @@ identity, never only a local basename.
 ## Input translation
 
 QE, VASP, and other integrations translate neutral scientific specifications
-into native input files. Existing Python APIs call this operation “projection”;
-the architecture documentation uses the plainer terms “calculator-input
-translation” and “input rendering.”
+into native input files. Public Python APIs expose initialized input preparers
+and assemblers; architecture prose uses “calculator-input translation,”
+“input assembly,” and “input preparation.”
 
 The outward integration creates the native files and returns a neutral
 `CalculatorInputRecord`. The protected record contains no QE namelist object,
 VASP INCAR model, executable path, scratch directory, or credential.
 
-## Charge and spin
+## Translation ownership
 
-The record preserves both neutral intent and the exact native values rendered.
-For example, a translator must record how `delta_n_electrons` became a native
-total-charge or electron-count setting and how spin-polarized doublet intent
-became native spin-channel and initialization fields.
-
-A signed value is never copied merely because two fields share the word
-“charge.” Mapping is explicit and tested for each integration.
+The record does not duplicate translation behavior as string-keyed metadata.
+Typed neutral specifications, provider-native input objects, and initialized
+assemblers own charge, spin, sampling, convergence, and structure translation.
+The source reference authenticates the exact neutral specification, while the
+artifacts authenticate the exact rendered native bytes. Therefore values such
+as `delta_n_electrons` and spin-polarized doublet intent remain authenticated by
+the specification instead of being copied into a second generic mapping object.
 
 ## Relationship to evidence
 

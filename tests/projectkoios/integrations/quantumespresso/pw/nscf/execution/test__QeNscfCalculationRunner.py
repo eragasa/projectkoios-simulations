@@ -30,8 +30,8 @@ from projectkoios.integrations.quantumespresso.pw2wannier90.execution import (
     QePw2Wannier90Runner,
     QePw2Wannier90RunRequest,
 )
-from projectkoios.integrations.quantumespresso.pw2wannier90.projection import (
-    QePw2Wannier90InputProjector,
+from projectkoios.integrations.quantumespresso.pw2wannier90.preparation import (
+    QePwToWannier90Inputs,
 )
 from projectkoios.integrations.quantumespresso.saved_state import (
     QeSavedStateCalculation,
@@ -39,6 +39,7 @@ from projectkoios.integrations.quantumespresso.saved_state import (
     QeSavedStateManifestJsonCodec,
     QeSavedStatePseudopotential,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from tests.support.repository_root import REPOSITORY_ROOT
 
 
@@ -47,14 +48,43 @@ class QeNscfCalculationRunnerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             resources = _resources(Path(directory))
             configuration = QeNscfCalculationTomlLoader().load(resources.configuration)
-            projection = configuration.projection_configuration()
+            input_configuration = configuration.input_configuration()
 
-            self.assertEqual(len(projection.kpoints), 64)
-            self.assertEqual(projection.kpoints[0].coordinates, (0.0, 0.0, 0.0))
-            self.assertEqual(projection.kpoints[1].coordinates, (0.0, 0.0, 0.25))
-            self.assertEqual(projection.kpoints[-1].coordinates, (0.75, 0.75, 0.75))
-            self.assertAlmostEqual(sum(item.weight for item in projection.kpoints), 1.0)
+            self.assertIs(
+                configuration.integration_id,
+                CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
+            )
+            self.assertEqual(len(input_configuration.kpoints), 64)
+            self.assertEqual(
+                input_configuration.kpoints[0].coordinates,
+                (0.0, 0.0, 0.0),
+            )
+            self.assertEqual(
+                input_configuration.kpoints[1].coordinates,
+                (0.0, 0.0, 0.25),
+            )
+            self.assertEqual(
+                input_configuration.kpoints[-1].coordinates,
+                (0.75, 0.75, 0.75),
+            )
+            self.assertAlmostEqual(
+                sum(item.weight for item in input_configuration.kpoints),
+                1.0,
+            )
             self.assertTrue(issubclass(QeNscfControlBlock, ControlBlock))
+
+    def test_loader_rejects_an_unreviewed_integration_wire_value(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            resources = _resources(Path(directory))
+            resources.configuration.write_text(
+                resources.configuration.read_text().replace(
+                    'integration_id = "quantum-espresso"',
+                    'integration_id = "qe"',
+                )
+            )
+
+            with self.assertRaisesRegex(ValueError, "unsupported.*wire label"):
+                QeNscfCalculationTomlLoader().load(resources.configuration)
 
     def test_configuration_cannot_declare_execution_authority(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -145,8 +175,8 @@ class QeNscfCalculationRunnerTest(unittest.TestCase):
                 encoding="ascii",
             )
             converter.chmod(0o755)
-            projection = QePw2Wannier90InputProjector().project(
-                QePw2Wannier90InputConfiguration(
+            prepared_inputs = QePwToWannier90Inputs(
+                configuration=QePw2Wannier90InputConfiguration(
                     prefix=handoff.prefix,
                     outdir="./tmp/",
                     seedname="silicon",
@@ -162,11 +192,11 @@ class QeNscfCalculationRunnerTest(unittest.TestCase):
                     nnkp_byte_size=nnkp.stat().st_size,
                     parent_nscf_saved_state_manifest_sha256=(handoff.manifest_sha256),
                 )
-            )
+            ).prepare()
 
-            result = QePw2Wannier90Runner().run(
+            result = QePw2Wannier90Runner(
                 QePw2Wannier90RunRequest(
-                    projection=projection,
+                    prepared_inputs=prepared_inputs,
                     output_directory=root / "pw2-run",
                     execute=True,
                     executable=converter,
@@ -177,7 +207,7 @@ class QeNscfCalculationRunnerTest(unittest.TestCase):
                     saved_state_source_root=handoff.source_root,
                     timeout_seconds=30.0,
                 )
-            )
+            ).run()
 
             self.assertTrue(result.execution_requested)
             self.assertTrue((result.output_directory / "silicon.amn").is_file())
@@ -224,8 +254,8 @@ def _resources(root: Path) -> _Resources:
     structure = root / "Si.primitive.json"
     shutil.copyfile(
         REPOSITORY_ROOT
-        / "examples/projectkoios/integrations/quantumespresso/pw/relaxation/"
-        "Si/primitive/Si.primitive.json",
+        / "tests/projectkoios/integrations/quantumespresso/pw/relaxation/"
+        "resources/configuration_v2/Si.primitive.json",
         structure,
     )
     pseudopotential = root / "Si.pbe-n-van.UPF"

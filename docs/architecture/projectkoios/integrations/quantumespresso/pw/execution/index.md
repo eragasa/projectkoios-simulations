@@ -1,12 +1,5 @@
 # `projectkoios.integrations.quantumespresso.pw.execution`
 
-`QeSimulationExecutor` consumes an exact `CalculatorInputRecord`, verifies its
-Quantum ESPRESSO representation and external pseudopotential requirements,
-resolves every bound `PseudopotentialFile` through an injected
-`PseudopotentialLibrary`, stages the verified artifact bytes, and only then
-delegates an explicitly authorized process launch to `CalculatorExecutor`.
+`QePwSimulationExecutor` consumes an exact `CalculatorInputRecord` and deployed `QePwPseudopotential` values. Construction verifies that prepared external requirements exactly match the bound artifact identities and that every pseudopotential has a local path. Execution re-verifies each source path and the bytes copied into its temporary staging file before atomic replacement, then delegates only an explicitly authorized `pw.x` process launch to `CalculatorExecutor`.
 
-An undeclared, missing, symlinked, size-mismatched, or hash-mismatched
-pseudopotential produces durable failed-preflight execution evidence and raises
-`CalculatorExecutionError` before `pw.x` starts. A prepared input record,
-resolved library, or test selection never grants execution authority.
+Missing or changed deployment files, staged-byte mismatches, and other staging failures produce failed-preflight execution evidence before `pw.x` starts. Prepared input, a local path, or test selection never grants execution authority.

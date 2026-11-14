@@ -71,7 +71,7 @@ execution record is written only after stream draining completes and process
 termination reaches its bounded terminal state. Stream draining remains subject
 to the selected parent-sink backpressure contract above.
 
-The MVP execution backend requires POSIX process-group isolation. Each attempt
+The MVP execution implementation requires POSIX process-group isolation. Each attempt
 starts a new session. Timeout first signals the complete process group to
 terminate, waits a bounded grace interval, and then kills any surviving group
 members before exposing the terminal record. The post-kill wait verifies both

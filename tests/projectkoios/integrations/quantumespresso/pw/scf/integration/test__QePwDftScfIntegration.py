@@ -6,13 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from projectkoios.integrations.quantumespresso.pw.scf import (
-    configuration as qe_configuration,
+from projectkoios.integrations.quantumespresso.pw.configuration import (
+    QePwConfiguration,
+)
+from projectkoios.integrations.quantumespresso.pw.inputfile.base import (
+    QeAtomicSpecies,
 )
 from projectkoios.integrations.quantumespresso.pw.scf import (
     integration as qe_integration,
 )
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.integration import (
     PwDftScfIntegrationRegistry,
 )
@@ -26,21 +29,28 @@ class QePwDftScfIntegrationTest(unittest.TestCase):
             artifact_root = Path(temporary_directory)
             qe = qe_integration.QePwDftScfIntegration(
                 artifact_root=artifact_root,
-                projection_configuration=qe_configuration.QeScfProjectionConfiguration(
+                configuration=QePwConfiguration(
                     species=(
-                        qe_configuration.QeScfSpeciesConfiguration(
+                        QeAtomicSpecies(
                             symbol="Si",
                             mass_amu=28.086,
                             pseudopotential_filename="Si.upf",
                         ),
-                    )
+                    ),
+                    charge_density_cutoff_ratio=8.0,
+                    electronic_tolerance_ry=1.0e-6,
+                    electronic_atol_ry=1.0e-15,
+                    magnetic_moment_atol_mu_b=1.0e-12,
+                    prefix="system",
+                    pseudo_dir="./",
+                    outdir="./tmp/",
+                    input_filename="pw.in",
+                    coordinate_precision=8,
                 ),
             )
             registry = PwDftScfIntegrationRegistry(integrations=(qe,))
 
-            resolved_qe = registry.resolve(
-                CalculatorIntegrationId(value="quantum-espresso")
-            )
+            resolved_qe = registry.resolve(CalculatorIntegrationEnum.QUANTUM_ESPRESSO)
 
         self.assertIs(resolved_qe, qe)
 

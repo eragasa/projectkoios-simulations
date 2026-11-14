@@ -4,9 +4,9 @@
 
 An initial protected-core implementation now binds structural charge to
 `delta_n_electrons`, enforces neutral substitutional Si:P and Si:B doublets,
-qualifies
-converged final SCFs with exact pseudopotentials and prepared-input charge/spin
-mappings, and delegates neutral formation-energy arithmetic to
+qualifies converged final SCFs against the exact SCF specification, resolved
+simulation, prepared native input, and pseudopotential identity, then delegates
+neutral formation-energy arithmetic to
 [`projectkoios.simulations.defects`](../../defects/index.md). Complete cutoff,
 k-point, occupation, and exchange-correlation comparison records remain to be
 added before study evidence is complete.

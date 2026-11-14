@@ -5,7 +5,6 @@ from projectkoios.simulations.calculator_input.artifact import (
     CalculatorInputArtifact,
 )
 from projectkoios.simulations.calculator_input.record import (
-    CalculatorInputMapping,
     CalculatorInputRecord,
     CalculatorInputSourceReference,
 )
@@ -13,7 +12,6 @@ from projectkoios.simulations.calculator_input.record import (
 __all__ = (
     "CalculatorExternalInputRequirement",
     "CalculatorInputArtifact",
-    "CalculatorInputMapping",
     "CalculatorInputRecord",
     "CalculatorInputSourceReference",
 )

@@ -1,6 +1,6 @@
 # `PwDftRelaxationInputModel`
 
-Identify each backend's native input organization.
+Identify each calculator integration's native input organization.
 
 ## Members
 

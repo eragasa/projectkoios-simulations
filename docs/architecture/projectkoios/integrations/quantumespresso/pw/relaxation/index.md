@@ -1,9 +1,11 @@
 # `relaxation`
 
-This support package owns provenance-bound calculation loading, typed
-[ionic and lattice-vector options](options/index.md), deterministic rendering
-dispatch, explicitly authorized execution, native output observation, and
-final-structure extraction shared by the `relax` and `vc_relax` mode packages.
+This support package owns typed
+[ionic and lattice-vector options](options/index.md), shared calculator-input
+assembly mechanics, native output observation, and final-structure extraction
+used by the `relax` and `vc_relax` mode packages. Configuration-driven workflow
+loading, rendering wrappers, and execution orchestration are not public
+integration responsibilities.
 
 Both modes return the unified [`QeRelaxData`](data/index.md) facade. It retains
 stdout, stderr, the stdout-observed trajectory, the supplied parsed QEXSD

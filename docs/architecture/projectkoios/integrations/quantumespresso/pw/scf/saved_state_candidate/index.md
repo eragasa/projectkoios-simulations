@@ -15,19 +15,19 @@ scientific adequacy, staging authority, calculator authority, or publication.
 
 ## Saved-state artifact-set derivation
 
-[`QeScfSavedStateArtifactSetProjector`](../saved_state_artifact_set/) consumes
+[`QeScfSavedStateArtifactSetAssembler`](../saved_state_artifact_set/) consumes
 the canonical manifest bytes and ordered artifact-store references supplied by
 an outer authorized retention boundary. It produces an immutable artifact-set
 `DataObject`, a retention-independent logical identity derived from its exact
 saved-state semantics, and the exact `QeScfCandidateSavedState` fragment used
 here. Its separate canonical codec computes a payload digest over encoded bytes;
 that digest is not the logical artifact-set identity. This provides one checked
-projection path that derives the manifest digest, artifact count, byte total,
+assembly path that derives the manifest digest, artifact count, byte total,
 and artifact-set identity together. Direct candidate construction remains
-possible and must satisfy the candidate's own invariants; the projection result
+possible and must satisfy the candidate's own invariants; the assembly result
 additionally validates exact source correlation. The source-verification
 identity remains caller-supplied by the outer boundary and is bound, not
-established, by this pure projection.
+established, by this pure assembly.
 
 ## Pure encoding boundary
 

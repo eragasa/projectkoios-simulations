@@ -41,8 +41,8 @@ class QeNscfKPoint:
 
 
 @dataclass(frozen=True, slots=True)
-class QeNscfProjectionConfiguration:
-    """Declare all QE-native controls required for deterministic NSCF projection."""
+class QePwNscfConfiguration:
+    """Declare all QE-native controls required for deterministic NSCF preparation."""
 
     species: tuple[QeAtomicSpecies, ...]
     kpoints: tuple[QeNscfKPoint, ...]
@@ -151,7 +151,7 @@ class QeNscfProjectionConfiguration:
             raise TypeError("symmetry controls must be booleans")
         if not self.disable_symmetry or not self.disable_time_reversal:
             raise ValueError(
-                "Wannier-oriented NSCF projection requires symmetry and "
+                "Wannier-oriented NSCF preparation requires symmetry and "
                 "inversion reduction disabled"
             )
         for label, value in (

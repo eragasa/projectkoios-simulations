@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Literal
 
+from projectkoios.integrations.quantumespresso.pw.calculation import (
+    QePwCalculationEnum,
+)
 from projectkoios.physkit.periodic.unit_cell import UnitCell
-from projectkoios.simulations.dft.pw.settings import CalculationType
 
 _MAX_INPUT_BYTES = 10_000_000
 PW_INPUT_DOCUMENTATION_URL = "https://www.quantum-espresso.org/Doc/INPUT_PW.html#id1"
@@ -44,14 +47,19 @@ class QuantumEspressoInputError(ValueError):
 class ControlBlock:
     """Represent the required calculation selection in ``pw.x`` ``&CONTROL``."""
 
-    calculation_type: CalculationType
+    calculation: QePwCalculationEnum
     prefix: str | None = None
     pseudo_dir: str | None = None
     outdir: str | None = None
+    maximum_steps: int | None = None
+    total_energy_tolerance_ry: float | None = None
+    force_tolerance_ry_per_bohr: float | None = None
+    print_forces: bool | None = None
+    print_stress: bool | None = None
 
     def __post_init__(self) -> None:
-        if type(self.calculation_type) is not CalculationType:
-            raise TypeError("calculation_type must be a CalculationType")
+        if type(self.calculation) is not QePwCalculationEnum:
+            raise TypeError("calculation must be a QePwCalculationEnum")
         for label, value in (
             ("prefix", self.prefix),
             ("pseudo_dir", self.pseudo_dir),
@@ -71,6 +79,28 @@ class ControlBlock:
                 raise ValueError(
                     f"{label} must be nonempty, stripped, single-line, and unquoted"
                 )
+        if self.maximum_steps is not None and (
+            type(self.maximum_steps) is not int or self.maximum_steps <= 0
+        ):
+            raise ValueError("maximum_steps must be a positive integer or None")
+        for numeric_label, numeric_value in (
+            ("total_energy_tolerance_ry", self.total_energy_tolerance_ry),
+            ("force_tolerance_ry_per_bohr", self.force_tolerance_ry_per_bohr),
+        ):
+            if numeric_value is not None and (
+                type(numeric_value) is not float
+                or not math.isfinite(numeric_value)
+                or numeric_value <= 0.0
+            ):
+                raise ValueError(
+                    f"{numeric_label} must be a positive finite float or None"
+                )
+        for boolean_label, boolean_value in (
+            ("print_forces", self.print_forces),
+            ("print_stress", self.print_stress),
+        ):
+            if boolean_value is not None and type(boolean_value) is not bool:
+                raise TypeError(f"{boolean_label} must be a bool or None")
 
     def to_input_group(self) -> PwInputGroup:
         """Project this control declaration into the lexical input model."""
@@ -251,7 +281,7 @@ class PwInputWriter:
 
 
 def _render_control_lines(control_block: ControlBlock) -> tuple[str, ...]:
-    lines = [f"calculation = '{control_block.calculation_type.value}'"]
+    lines = [f"calculation = '{control_block.calculation.to_wire()}'"]
     for name, value in (
         ("prefix", control_block.prefix),
         ("pseudo_dir", control_block.pseudo_dir),
@@ -259,4 +289,19 @@ def _render_control_lines(control_block: ControlBlock) -> tuple[str, ...]:
     ):
         if value is not None:
             lines.append(f"{name} = '{value}'")
+    if control_block.maximum_steps is not None:
+        lines.append(f"nstep = {control_block.maximum_steps}")
+    if control_block.total_energy_tolerance_ry is not None:
+        lines.append(f"etot_conv_thr = {control_block.total_energy_tolerance_ry:.10e}")
+    if control_block.force_tolerance_ry_per_bohr is not None:
+        lines.append(
+            f"forc_conv_thr = {control_block.force_tolerance_ry_per_bohr:.10e}"
+        )
+    for boolean_name, boolean_value in (
+        ("tprnfor", control_block.print_forces),
+        ("tstress", control_block.print_stress),
+    ):
+        if boolean_value is not None:
+            rendered_value = ".true." if boolean_value else ".false."
+            lines.append(f"{boolean_name} = {rendered_value}")
     return tuple(lines)

@@ -10,7 +10,6 @@ outward QE / VASP / other input translator
         |
         +--> rendered native input bytes
         +--> exact external-file requirements
-        +--> charge and spin mapping observations
         |
         v
 neutral CalculatorInputRecord
@@ -27,12 +26,13 @@ CalculatorInputRecord
   input representation + schema
   ordered rendered artifacts {role, basename, bytes, size, SHA-256}
   ordered external requirements {role, exact file identity}
-  mapping observations
   preparation provenance
 ```
 
 Any changed file bytes, order, external identity, integration, or source
-simulation creates a different complete record.
+simulation creates a different complete record. Charge, spin, convergence, and
+sampling translation remains behavior of typed provider assemblers rather than
+a generic key/value child record.
 
 ## Execution and evidence boundary
 
@@ -65,16 +65,15 @@ simulations.calculator_input -X-> workflows
 simulations.calculator_input -X-> live runtime or local deployment paths
 ```
 
-## Existing API migration
+## Current API boundary
 
 ```text
-current
-PwDft*InputProjection
-  rendered text + unresolved basenames
-
-future atomic contract
-PwDft* input rendering result
-  CalculatorInputRecord with exact bytes and external identities
+initialized provider assembler or preparer
+  native input files + exact external requirements
+        |
+        v
+CalculatorInputRecord with exact bytes and external identities
 ```
 
-There is no period in which evidence may ambiguously reference either form.
+No compatibility form permits evidence to reference rendered text without exact
+artifact and external-input identities.

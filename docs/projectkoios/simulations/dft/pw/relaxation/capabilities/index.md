@@ -7,6 +7,6 @@ Describes generic scopes and the distinct native input families for QE, VASP, an
 - `PwDftRelaxationInputModel`
 - `PwDftRelaxationImplementationStatus`
 - `PwDftRelaxationScopeDescription`
-- `PwDftRelaxationBackendDescription`
+- `PwDftRelaxationIntegrationDescription`
 - `PW_DFT_RELAXATION_SCOPE_DESCRIPTIONS`
-- `PW_DFT_RELAXATION_BACKEND_DESCRIPTIONS`
+- `PW_DFT_RELAXATION_INTEGRATION_DESCRIPTIONS`

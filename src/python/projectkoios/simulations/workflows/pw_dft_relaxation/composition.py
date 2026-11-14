@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.dft.pw.relaxation.integration import (
-    PwDftRelaxationInputWrapper,
+    PwDftRelaxationInputPreparer,
     PwDftRelaxationIntegrationRegistry,
 )
 from projectkoios.simulations.dft.pw.relaxation.request import PwDftRelaxationRequest
@@ -22,7 +22,7 @@ class PwDftRelaxationCampaign:
     """Bind application identity and provider selection to neutral intent."""
 
     campaign_id: str
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     request: PwDftRelaxationRequest
     structure: StructureResolution
 
@@ -31,8 +31,8 @@ class PwDftRelaxationCampaign:
             self.campaign_id
         ):
             raise ValueError("campaign_id must be a lowercase slug")
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if type(self.request) is not PwDftRelaxationRequest:
             raise TypeError("request must be a PwDftRelaxationRequest")
         if type(self.structure) is not StructureResolution:
@@ -46,7 +46,7 @@ class PwDftRelaxationExecutionHandoff:
     """Describe prepared inputs while leaving execution authority external."""
 
     campaign_id: str
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     rendered_input_filenames: tuple[str, ...]
     required_external_inputs: tuple[str, ...]
     authority_requirement: str = "separate-explicit-external-authority-required"
@@ -56,8 +56,8 @@ class PwDftRelaxationExecutionHandoff:
             self.campaign_id
         ):
             raise ValueError("campaign_id must be a lowercase slug")
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if not self.rendered_input_filenames:
             raise ValueError("rendered_input_filenames must not be empty")
         for label, values in (
@@ -76,7 +76,7 @@ class PwDftRelaxationExecutionHandoff:
 
 @dataclass(frozen=True, slots=True)
 class PwDftRelaxationCompositionResult:
-    """Return projected inputs and a non-authorizing external handoff."""
+    """Return prepared inputs and a non-authorizing external handoff."""
 
     campaign: PwDftRelaxationCampaign
     prepared_input: CalculatorInputRecord
@@ -85,7 +85,7 @@ class PwDftRelaxationCompositionResult:
 
 @dataclass(frozen=True, slots=True)
 class PwDftRelaxationComposer:
-    """Compose neutral intent with one installed provider projection."""
+    """Compose neutral intent with one installed input-preparation integration."""
 
     registry: PwDftRelaxationIntegrationRegistry
 
@@ -100,7 +100,7 @@ class PwDftRelaxationComposer:
         """Project input only; never invoke or authorize a calculator."""
         if type(campaign) is not PwDftRelaxationCampaign:
             raise TypeError("campaign must be a PwDftRelaxationCampaign")
-        prepared_input = PwDftRelaxationInputWrapper(self.registry).project(
+        prepared_input = PwDftRelaxationInputPreparer(self.registry).prepare(
             integration_id=campaign.integration_id,
             request=campaign.request,
             structure=campaign.structure,

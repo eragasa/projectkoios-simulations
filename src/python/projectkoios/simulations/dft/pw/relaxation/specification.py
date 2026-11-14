@@ -87,7 +87,7 @@ class PwDftRelaxationSpecification:
 
     @property
     def scope(self) -> PwDftRelaxationScope:
-        """Return the backend-capability scope implied by lattice freedom."""
+        """Return the integration-capability scope implied by lattice freedom."""
         if self.degrees_of_freedom.cell_mode is PwDftCellRelaxationMode.FIXED:
             return PwDftRelaxationScope.ATOMIC_POSITIONS
         return PwDftRelaxationScope.ATOMIC_POSITIONS_AND_CELL

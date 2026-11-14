@@ -5,40 +5,40 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputRecord
 from projectkoios.simulations.dft.pw.relaxation.base import PwDftRelaxationScope
 from projectkoios.simulations.dft.pw.relaxation.capabilities import (
-    PwDftRelaxationBackendDescription,
     PwDftRelaxationImplementationStatus,
+    PwDftRelaxationIntegrationDescription,
 )
 from projectkoios.simulations.dft.pw.relaxation.request import PwDftRelaxationRequest
 from projectkoios.simulations.structure import StructureResolution
 
 
 class PwDftRelaxationIntegration(ABC):
-    """Project common relaxation intent into one backend's native input model."""
+    """Prepare one integration's exact input from common relaxation intent."""
 
     __slots__ = ()
 
     @property
     @abstractmethod
-    def description(self) -> PwDftRelaxationBackendDescription:
-        """Return reviewed backend capability and input-model metadata."""
+    def description(self) -> PwDftRelaxationIntegrationDescription:
+        """Return reviewed integration capability and input-model metadata."""
         raise NotImplementedError
 
     @property
-    def integration_id(self) -> CalculatorIntegrationId:
-        """Return the stable identity from the reviewed backend description."""
+    def integration_id(self) -> CalculatorIntegrationEnum:
+        """Return the stable identity from the reviewed integration description."""
         return self.description.integration_id
 
     @abstractmethod
-    def project(
+    def prepare(
         self,
         request: PwDftRelaxationRequest,
         structure: StructureResolution,
     ) -> CalculatorInputRecord:
-        """Project common intent into exact calculator-input identity."""
+        """Prepare exact calculator-input identity from common intent."""
         raise NotImplementedError
 
 
@@ -67,19 +67,19 @@ class PwDftRelaxationIntegrationRegistry:
             raise ValueError("integration and scope selections must be unique")
         if any(
             item.description.status
-            is not (PwDftRelaxationImplementationStatus.INPUT_PROJECTION_IMPLEMENTED)
+            is not (PwDftRelaxationImplementationStatus.INPUT_PREPARATION_IMPLEMENTED)
             for item in self.integrations
         ):
             raise ValueError("registry may contain only implemented integrations")
 
     def resolve(
         self,
-        integration_id: CalculatorIntegrationId,
+        integration_id: CalculatorIntegrationEnum,
         scope: PwDftRelaxationScope,
     ) -> PwDftRelaxationIntegration:
-        """Return the integration selected by backend identity and scope."""
-        if type(integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        """Return the integration selected by calculator identity and scope."""
+        if type(integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if type(scope) is not PwDftRelaxationScope:
             raise TypeError("scope must be a PwDftRelaxationScope")
         for integration in self.integrations:
@@ -90,13 +90,13 @@ class PwDftRelaxationIntegrationRegistry:
                 return integration
         raise KeyError(
             "unknown relaxation integration and scope: "
-            f"{integration_id.value}/{scope.value}"
+            f"{integration_id.to_wire()}/{scope.value}"
         )
 
 
 @dataclass(frozen=True, slots=True)
-class PwDftRelaxationInputWrapper:
-    """Select one registered backend without interpreting native declarations."""
+class PwDftRelaxationInputPreparer:
+    """Select one registered integration without interpreting native declarations."""
 
     registry: PwDftRelaxationIntegrationRegistry
 
@@ -104,17 +104,17 @@ class PwDftRelaxationInputWrapper:
         if type(self.registry) is not PwDftRelaxationIntegrationRegistry:
             raise TypeError("registry must be a PwDftRelaxationIntegrationRegistry")
 
-    def project(
+    def prepare(
         self,
         *,
-        integration_id: CalculatorIntegrationId,
+        integration_id: CalculatorIntegrationEnum,
         request: PwDftRelaxationRequest,
         structure: StructureResolution,
     ) -> CalculatorInputRecord:
         """Select the integration and return its exact prepared inputs."""
-        # Backend selection uses specification scope; occurrence identity has no
+        # Integration selection uses specification scope; occurrence identity has no
         # authority to alter scientific degrees of freedom.
         return self.registry.resolve(
             integration_id,
             request.specification.scope,
-        ).project(request, structure)
+        ).prepare(request, structure)

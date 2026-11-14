@@ -51,21 +51,17 @@ class QePwStderrFileResult(QeOutputFileResult[QePwStderrFile]):
 class QePwStderrFileParser(QeOutputFileParser[QePwStderrFile]):
     """Parse one bounded captured ``pw.x`` standard-error file."""
 
-    def parse(
-        self,
-        payload: bytes,
-        *,
-        output_file: QePwStderrFile,
-    ) -> QePwStderrFileResult:
-        """Return represented IEEE flags in deterministic declaration order."""
-        if type(payload) is not bytes:
-            raise TypeError("pw.x stderr payload must be bytes")
-        if len(payload) > _MAX_OUTPUT_BYTES:
+    def __post_init__(self) -> None:
+        super(QePwStderrFileParser, self).__post_init__()
+        if len(self.payload) > _MAX_OUTPUT_BYTES:
             raise QuantumEspressoOutputFileError("pw.x stderr exceeds the byte limit")
-        if type(output_file) is not QePwStderrFile:
+        if type(self.output_file) is not QePwStderrFile:
             raise TypeError("output_file must be a QePwStderrFile")
-        text = payload.decode("utf-8")
+
+    def parse(self) -> QePwStderrFileResult:
+        """Return represented IEEE flags in deterministic declaration order."""
+        text = self.payload.decode("utf-8")
         return QePwStderrFileResult(
-            output_file=output_file,
+            output_file=self.output_file,
             ieee_flags=tuple(flag for flag in _IEEE_FLAGS if flag in text),
         )

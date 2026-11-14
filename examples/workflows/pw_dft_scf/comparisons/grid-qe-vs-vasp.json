@@ -1,0 +1,8 @@
+{
+  "comparison_id": "silicon-cross-qe-vasp",
+  "input_alignment_id": "silicon-scf-input-alignment-v1",
+  "kind": "cross",
+  "left_campaign": "../campaigns/qe-grid.json",
+  "right_campaign": "../campaigns/vasp-grid.json",
+  "schema_version": 1
+}

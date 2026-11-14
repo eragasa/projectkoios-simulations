@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from typing import ClassVar
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputSourceReference
 from projectkoios.simulations.evidence.artifact import EvidenceArtifactReference
 
@@ -68,7 +68,7 @@ class SimulationEvidenceRecord:
     task_id: str
     simulation: CalculatorInputSourceReference
     calculator_input_sha256: str
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     calculator_name: str
     calculator_version: str
     execution: EvidenceArtifactReference
@@ -95,8 +95,8 @@ class SimulationEvidenceRecord:
             self.calculator_input_sha256
         ):
             raise ValueError("calculator_input_sha256 must be lowercase hexadecimal")
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be CalculatorIntegrationEnum")
         if type(self.execution) is not EvidenceArtifactReference:
             raise TypeError("execution must be EvidenceArtifactReference")
         if self.execution.role != "execution-record":
@@ -144,7 +144,7 @@ class SimulationEvidenceRecord:
                 "role": self.execution.role,
                 "sha256": self.execution.sha256,
             },
-            "integration_id": self.integration_id.value,
+            "integration_id": self.integration_id.to_wire(),
             "native_artifacts": [
                 {
                     "artifact_id": artifact.artifact_id,

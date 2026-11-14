@@ -9,13 +9,13 @@ from numpy.typing import NDArray
 
 from projectkoios.physkit.core.data import DataObject
 from projectkoios.physkit.periodic.unit_cell import UnitCell
-from projectkoios.physkit.units import MODEL_SYSTEM_UNIT_CONVERTER, PhysicalUnit
+from projectkoios.physkit.units import ModelSystemUnitConverter, PhysicalUnit
 from projectkoios.simulations.dft.electronic import (
     DftChargeState,
     DftExchangeCorrelationModel,
     DftSpinTreatment,
 )
-from projectkoios.simulations.dft.pseudopotential import PseudopotentialFile
+from projectkoios.simulations.dft.pseudopotential import DftPwPseudopotential
 from projectkoios.simulations.structure.library import (
     StructureRecord,
     StructureResolution,
@@ -38,7 +38,7 @@ class PwDftSimulation(DataObject):
     exchange_correlation: DftExchangeCorrelationModel
     charge: DftChargeState = field(default_factory=DftChargeState)
     spin: DftSpinTreatment = field(default_factory=DftSpinTreatment)
-    pseudopotentials: tuple[PseudopotentialFile, ...] = ()
+    pseudopotentials: tuple[DftPwPseudopotential, ...] = ()
 
     def __post_init__(self) -> None:
         if type(self.structure) is not StructureRecord:
@@ -52,9 +52,10 @@ class PwDftSimulation(DataObject):
         if type(self.spin) is not DftSpinTreatment:
             raise TypeError("spin must be DftSpinTreatment")
         if type(self.pseudopotentials) is not tuple or any(
-            type(value) is not PseudopotentialFile for value in self.pseudopotentials
+            not isinstance(value, DftPwPseudopotential)
+            for value in self.pseudopotentials
         ):
-            raise TypeError("pseudopotentials must contain PseudopotentialFile values")
+            raise TypeError("pseudopotentials must contain DftPwPseudopotential values")
 
         # Symbol ordering is canonical, not a provider search preference.
         symbols = tuple(value.symbol for value in self.pseudopotentials)
@@ -63,7 +64,7 @@ class PwDftSimulation(DataObject):
         if len(symbols) != len(set(symbols)):
             raise ValueError("pseudopotentials must have unique element symbols")
         if any(
-            value.pseudopotential.exchange_correlation
+            value.exchange_correlation
             != self.exchange_correlation.pseudopotential_compatibility_label
             for value in self.pseudopotentials
         ):
@@ -150,7 +151,7 @@ class ResolvedPwDftSimulation(DataObject):
         symbols = tuple(atom.symbol for atom in self.unit_cell.atomic_basis.atoms)
         return (
             sum(
-                symbols.count(value.symbol) * value.pseudopotential.valence_electrons
+                symbols.count(value.symbol) * value.valence_electrons
                 for value in self.simulation.pseudopotentials
             )
             + self.simulation.charge.delta_n_electrons
@@ -159,7 +160,7 @@ class ResolvedPwDftSimulation(DataObject):
     @property
     def lattice_vectors_angstrom(self) -> PwMatrix3:
         """Return source-ordered physical lattice vectors as immutable rows."""
-        factor = MODEL_SYSTEM_UNIT_CONVERTER.conversion_factor(
+        factor = ModelSystemUnitConverter.conversion_factor(
             self.unit_cell.H.unit,
             _ANGSTROM,
         )

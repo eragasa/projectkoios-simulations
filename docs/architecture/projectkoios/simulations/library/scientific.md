@@ -4,7 +4,7 @@
 
 This document freezes the scientific content of version-one plane-wave DFT SCF
 and relaxation specifications. The codec, record, request, source-reference,
-projector, and consumer migration is implemented in the protected core. A
+input-preparation, and consumer migration is implemented in the protected core. A
 manifest-backed library now authenticates and resolves canonical record bytes.
 
 Provider normalization is a release gate for the resulting schema, not an
@@ -19,14 +19,14 @@ subset of neutral intent, but it must reject every unsupported value explicitly.
 - one `DftExchangeCorrelationModel`;
 - one `DftChargeState`;
 - one `DftSpinTreatment`; and
-- a symbol-sorted tuple of complete `PseudopotentialFile` dependencies.
+- a symbol-sorted tuple of complete `DftPwPseudopotential` dependencies.
 
 It does not contain a decoded `UnitCell`, a calculation/stage type, an
 occurrence identifier, provider configuration, execution authority, evidence,
 or acceptance state. `SimulationResolution` supplies the exact matching
-`StructureResolution`, decoded cell, and ordered exact `PseudopotentialFile`
-requirements needed for calculator-input translation. Machine-local paths are
-resolved separately at input consumption or execution.
+`StructureResolution`, decoded cell, and ordered exact `DftPwPseudopotential`
+declarations needed for calculator-input translation. Machine-local paths are
+resolved separately before provider execution.
 
 ### Exchange-correlation identity
 
@@ -66,15 +66,16 @@ must translate a mode completely or reject it before rendering.
 
 ### Exact pseudopotential dependencies
 
-`PseudopotentialFile` is the complete protected-core pseudopotential dependency.
-It includes scientific metadata, explicit artifact format, format version where
-applicable, basename, byte size, and SHA-256. Version one recognizes `upf` and
-`vasp-potcar`; UPF requires an explicit UPF format version. Provider subclasses
-must not appear in canonical protected-core bytes.
+`DftPwPseudopotential` is the complete protected-core dependency. It includes
+plane-wave DFT parameterization metadata, explicit DFT-calculator identity,
+basename, byte size, and SHA-256. Its canonical wire shape remains provider
+independent and contains no machine-local path.
 
-The existing `PseudopotentialLibrary` remains the byte-verifying deployment
-resolver. No second pseudopotential record or catalog hierarchy is introduced.
-QE translators require UPF and VASP translators require POTCAR artifacts.
+`PseudopotentialLibrary` resolves one complete declaration to a verified path.
+Provider values such as `QePwPseudopotential` and `VaspPwPseudopotential` add
+only deployment state and calculator validation. QE emits fixed `upf` external
+requirements; VASP emits fixed `vasp-potcar` external requirements. Neither is
+a caller-selectable format enum, and no unverified UPF version is represented.
 
 ## Shared electronic controls
 

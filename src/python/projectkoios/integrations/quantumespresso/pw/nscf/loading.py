@@ -17,6 +17,7 @@ from projectkoios.integrations.quantumespresso.pw.nscf.cards import (
     QeNscfOccupations,
     QeNscfVerbosity,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 
 _MAXIMUM_CONFIGURATION_BYTES = 100_000
 
@@ -52,7 +53,9 @@ class QeNscfCalculationTomlLoader:
         )
         return QeNscfCalculationConfiguration(
             calculation_id=_string(payload, "calculation_id"),
-            integration_id=_string(payload, "integration_id"),
+            integration_id=CalculatorIntegrationEnum.from_wire(
+                _string(payload, "integration_id")
+            ),
             source_input=_file_resource(source),
             structure=_file_resource(structure),
             structure_id=_string(structure, "structure_id"),

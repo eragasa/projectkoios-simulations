@@ -1,4 +1,5 @@
 # `vc_relax.configuration`
 
-`QeVcRelaxProjectionConfiguration` adds explicit cell dynamics and degrees of
-freedom to shared relaxation input configuration.
+`QePwVcRelaxConfiguration` extends `QePwRelaxConfiguration` with explicit QE
+cell dynamics and cell degrees of freedom. The variable-cell assembler checks
+these native declarations against the neutral relaxation specification.

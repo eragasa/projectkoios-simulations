@@ -11,6 +11,7 @@ from projectkoios.physkit.units import (
     Unitless,
     VectorQuantity,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.defects import PwDftDefectChargeBinding
 from projectkoios.simulations.dft.electronic import (
     DftChargeState,
@@ -18,9 +19,7 @@ from projectkoios.simulations.dft.electronic import (
     DftSpinTreatment,
 )
 from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
+    DftPwPseudopotential,
 )
 from projectkoios.simulations.dft.pw.simulation import ResolvedPwDftSimulation
 from projectkoios.simulations.structure.defect import (
@@ -40,18 +39,20 @@ def _atom(symbol: str, position: tuple[float, float, float]) -> Atom:
     )
 
 
-def _pseudo(symbol: str, valence: int, digit: str) -> PseudopotentialFile:
-    return PseudopotentialFile(
-        pseudopotential=Pseudopotential(
-            symbol=symbol,
-            exchange_correlation="PBE",
-            formalism="PAW",
-            relativistic_treatment="scalar-relativistic",
-            valence_electrons=valence,
-        ),
-        artifact_format=PseudopotentialArtifactFormat.UPF,
-        artifact_format_version="2.0.1",
-        filename=f"{symbol}.upf",
+def _pseudo(
+    symbol: str,
+    valence: int,
+    digit: str,
+    filename: str,
+) -> DftPwPseudopotential:
+    return DftPwPseudopotential(
+        symbol=symbol,
+        exchange_correlation="PBE",
+        formalism="PAW",
+        relativistic_treatment="scalar-relativistic",
+        valence_electrons=valence,
+        calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
+        filename=filename,
         sha256=digit * 64,
         byte_size=100,
     )
@@ -88,8 +89,18 @@ def _neutral_si_dopant_simulation(
         charge=DftChargeState(),
         spin=spin,
         pseudopotentials=(
-            _pseudo(dopant, dopant_valence, "2"),
-            _pseudo("Si", 4, "1"),
+            _pseudo(
+                dopant,
+                dopant_valence,
+                "2",
+                filename="synthetic-dopant-pseudopotential.upf",
+            ),
+            _pseudo(
+                "Si",
+                4,
+                "1",
+                filename="synthetic-silicon-pseudopotential.upf",
+            ),
         ),
     )
     return result, simulation

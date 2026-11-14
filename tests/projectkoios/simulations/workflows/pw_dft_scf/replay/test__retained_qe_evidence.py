@@ -7,7 +7,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.workflows.pw_dft_scf.convergence.base import (
     PwDftScfConvergenceCoordinate,
     PwDftScfEnergyObservation,
@@ -51,7 +51,9 @@ class RetainedQeEvidenceReplayTest(unittest.TestCase):
         policy = payload["policy"]
         evidence = PwDftScfConvergenceReplayEvidence(
             evidence_id=payload["evidence_id"],
-            integration_id=CalculatorIntegrationId(payload["integration_id"]),
+            integration_id=CalculatorIntegrationEnum.from_wire(
+                payload["integration_id"]
+            ),
             policy=PwDftScfConvergencePolicy(**policy),
             initial_observations=initial,
             extension_observations=extension,

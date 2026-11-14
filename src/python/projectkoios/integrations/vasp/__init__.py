@@ -1,1 +1,1 @@
-"""VASP projections of calculator-neutral simulation records."""
+"""VASP integrations for calculator-neutral simulation records."""

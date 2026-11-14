@@ -7,14 +7,13 @@ import json
 import re
 from dataclasses import dataclass
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input.artifact import (
     CalculatorExternalInputRequirement,
     CalculatorInputArtifact,
 )
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
-_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,62 +42,18 @@ class CalculatorInputSourceReference:
 
 
 @dataclass(frozen=True, slots=True)
-class CalculatorInputMapping:
-    """Correlate one neutral intent with its exact calculator-native encoding."""
-
-    neutral_field: str
-    neutral_value: str
-    native_fields: tuple[str, ...]
-    native_values: tuple[str, ...]
-    effect: str
-    qualification: str
-
-    def __post_init__(self) -> None:
-        if (
-            type(self.neutral_field) is not str
-            or not self.neutral_field
-            or self.neutral_field != self.neutral_field.strip()
-        ):
-            raise ValueError("neutral_field must be nonempty and stripped")
-        if type(self.neutral_value) is not str or not self.neutral_value:
-            raise ValueError("neutral_value must be nonempty")
-        if type(self.native_fields) is not tuple or not self.native_fields:
-            raise ValueError("native_fields must be a nonempty tuple")
-        if type(self.native_values) is not tuple or len(self.native_values) != len(
-            self.native_fields
-        ):
-            raise ValueError(
-                "native_values must correspond one-to-one to native_fields"
-            )
-        if any(
-            type(value) is not str or not value or value != value.strip()
-            for value in (*self.native_fields, *self.native_values)
-        ):
-            raise ValueError("native fields and values must be nonempty and stripped")
-        if type(self.effect) is not str or not _SLUG.fullmatch(self.effect):
-            raise ValueError("mapping effect must be a lowercase slug")
-        if (
-            type(self.qualification) is not str
-            or not self.qualification
-            or self.qualification != self.qualification.strip()
-        ):
-            raise ValueError("mapping qualification must be nonempty and stripped")
-
-
-@dataclass(frozen=True, slots=True)
 class CalculatorInputRecord:
     """Retain exact rendered inputs without granting calculator authority."""
 
     input_id: str
     schema_version: int
     source: CalculatorInputSourceReference
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     calculator_name: str
     calculator_version_constraint: str
     representation: str
     artifacts: tuple[CalculatorInputArtifact, ...]
     external_requirements: tuple[CalculatorExternalInputRequirement, ...]
-    mappings: tuple[CalculatorInputMapping, ...]
     preparation_operation: str
     preparation_version: str
 
@@ -117,8 +72,8 @@ class CalculatorInputRecord:
             raise ValueError("schema_version must be a positive integer")
         if type(self.source) is not CalculatorInputSourceReference:
             raise TypeError("source must be a CalculatorInputSourceReference")
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if type(self.artifacts) is not tuple or not self.artifacts:
             raise ValueError("artifacts must be a nonempty tuple")
         if any(type(value) is not CalculatorInputArtifact for value in self.artifacts):
@@ -145,12 +100,12 @@ class CalculatorInputRecord:
         )
         if len(external_filenames) != len(set(external_filenames)):
             raise ValueError("external input requirement filenames must be unique")
-        if type(self.mappings) is not tuple or any(
-            type(value) is not CalculatorInputMapping for value in self.mappings
-        ):
-            raise TypeError("mappings must contain CalculatorInputMapping values")
-        if len({value.neutral_field for value in self.mappings}) != len(self.mappings):
-            raise ValueError("neutral input mapping fields must be unique")
+        artifact_filenames = {value.filename for value in self.artifacts}
+        if artifact_filenames.intersection(external_filenames):
+            raise ValueError(
+                "calculator input artifacts and external requirements must use "
+                "distinct filenames"
+            )
 
     @property
     def canonical_bytes(self) -> bytes:
@@ -182,18 +137,7 @@ class CalculatorInputRecord:
                 for requirement in self.external_requirements
             ],
             "input_id": self.input_id,
-            "integration_id": self.integration_id.value,
-            "mappings": [
-                {
-                    "effect": mapping.effect,
-                    "native_fields": list(mapping.native_fields),
-                    "native_values": list(mapping.native_values),
-                    "neutral_field": mapping.neutral_field,
-                    "neutral_value": mapping.neutral_value,
-                    "qualification": mapping.qualification,
-                }
-                for mapping in self.mappings
-            ],
+            "integration_id": self.integration_id.to_wire(),
             "preparation_operation": self.preparation_operation,
             "preparation_version": self.preparation_version,
             "representation": self.representation,

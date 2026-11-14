@@ -1,5 +1,5 @@
-# `projectkoios.simulations.dft.pw.settings`
+# Plane-wave DFT settings
 
-Calculator-neutral plane-wave DFT settings and the machine-readable QE/VASP projection registry. `CalculationType` defines shared calculation modes. `AlignmentKind` classifies projection fidelity. `PwDftTag` identifies semantic settings, and `TagAlignment` records their calculator fields and qualifications. A `PwDftSimulation` owns one `PwDftSettings`; calculator adapters read those settings rather than asking callers to repeat equivalent calculator fields.
+Calculator-neutral plane-wave DFT settings contain scientific intent shared across providers. `PwDftKPointSamplingPolicy` owns regular-mesh and reduction intent. `AlignmentKind`, `PwDftTag`, `TagAlignment`, and `PW_DFT_TAG_ALIGNMENT_REGISTRY` document how shared scientific fields map to provider-native fields.
 
-`PW_DFT_TAG_ALIGNMENT_REGISTRY` contains one `TagAlignment` for every `PwDftTag`. Each entry names its QE and VASP fields, classifies each projection, and states its qualification. Registry membership does not itself authorize a lossy projection: conditional, approximate, and unsupported mappings must remain visible in adapter results.
+Calculation-mode vocabulary is not shared here. Quantum ESPRESSO owns `QePwCalculationEnum`; VASP owns `VaspCalculationEnum`. Neutral SCF and relaxation identity is carried by `PwDftScfSpecification` and `PwDftRelaxationSpecification`, rather than by provider wire strings.

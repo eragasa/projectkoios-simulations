@@ -1,0 +1,30 @@
+{
+  "calculator": "quantum-espresso",
+  "workflow": {
+    "calculation": {
+      "campaign_id": "silicon-scf-qe",
+      "kind": "single"
+    },
+    "replay": {
+      "completion": {
+        "output_artifact_id": "workspace/runs/si-scf-example/qe/pw.out",
+        "task_id": "retained-qe-task"
+      },
+      "registration": {
+        "evaluation_id": "silicon-qe-scf",
+        "task_id": "retained-qe-task"
+      }
+    },
+    "runtime": {
+      "maximum_internal_firings": 1000
+    },
+    "schema_version": 1,
+    "simulation": {
+      "byte_size": 1841,
+      "representation": "pw-dft-scf",
+      "schema_version": 1,
+      "sha256": "87b9a0d3640e707d79aa1026cbbfd77f15dd1a91f3b7094b08b6987b650893a3",
+      "simulation_id": "Si.PrimitiveUnitCell.QE.SCF.Single"
+    }
+  }
+}

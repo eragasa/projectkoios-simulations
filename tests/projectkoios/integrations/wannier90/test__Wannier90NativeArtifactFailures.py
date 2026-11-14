@@ -17,7 +17,7 @@ from projectkoios.integrations.wannier90 import (
     Wannier90NativeArtifactSetParser,
     Wannier90NeighborListParser,
     Wannier90NeighborOverlapParser,
-    Wannier90ProjectionParser,
+    Wannier90TrialOrbitalOverlapParser,
     Wannier90UnitaryMatrixParser,
 )
 from projectkoios.physkit.units.quantities import PhysicalUnit
@@ -132,12 +132,15 @@ def test_parsed_set_rejects_cross_artifact_kpoint_count_mismatch() -> None:
     parsed = Wannier90NativeArtifactSetParser().execute(
         "tiny", artifacts, ENERGY_UNIT, LENGTH_UNIT
     )
-    one_kpoint_projection = Wannier90ProjectionParser().execute(
-        b"fixture\n2 1 1\n1 1 1 1.0 0.0\n2 1 1 2.0 0.0\n"
-    )
+    one_kpoint_trial_orbital_overlaps = Wannier90TrialOrbitalOverlapParser(
+        payload=b"fixture\n2 1 1\n1 1 1 1.0 0.0\n2 1 1 2.0 0.0\n"
+    ).parse()
 
     with pytest.raises(ValueError, match="agree on k-point count"):
-        replace(parsed, projections=one_kpoint_projection)
+        replace(
+            parsed,
+            trial_orbital_overlaps=one_kpoint_trial_orbital_overlaps,
+        )
 
 
 def test_parsed_set_rejects_cross_artifact_band_count_mismatch() -> None:
@@ -183,12 +186,6 @@ def test_parsed_set_rejects_cross_artifact_wannier_count_mismatch() -> None:
             "complete table",
         ),
         (
-            Wannier90ProjectionParser(),
-            b"fixture\n1 1 1\n",
-            (),
-            "complete table",
-        ),
-        (
             Wannier90NeighborListParser(),
             b"begin nnkpts\n2\n1 1 0 0 0\nend nnkpts\n",
             (),
@@ -202,6 +199,11 @@ def test_count_mismatches_are_rejected(
     execute = parser.execute
     with pytest.raises(ValueError, match=message):
         execute(payload, *arguments)
+
+
+def test_trial_orbital_overlap_count_mismatch_is_rejected() -> None:
+    with pytest.raises(ValueError, match="complete table"):
+        Wannier90TrialOrbitalOverlapParser(payload=b"fixture\n1 1 1\n").parse()
 
 
 @pytest.mark.parametrize(
@@ -239,7 +241,6 @@ def test_truncated_matrix_payloads_are_rejected(
     ("parser", "arguments"),
     [
         (Wannier90EigenvalueParser(), (ENERGY_UNIT,)),
-        (Wannier90ProjectionParser(), ()),
         (Wannier90NeighborOverlapParser(), ()),
         (Wannier90NeighborListParser(), ()),
         (Wannier90LocalizationParser(), (LENGTH_UNIT,)),
@@ -253,3 +254,8 @@ def test_every_parser_rejects_non_utf8(
     execute = parser.execute
     with pytest.raises(ValueError, match="valid UTF-8"):
         execute(b"\xff", *arguments)
+
+
+def test_trial_orbital_overlap_parser_rejects_non_utf8() -> None:
+    with pytest.raises(ValueError, match="valid UTF-8"):
+        Wannier90TrialOrbitalOverlapParser(payload=b"\xff").parse()

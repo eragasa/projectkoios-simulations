@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 from projectkoios.integrations.quantumespresso.pseudopotential import (
-    QePseudopotential,
-    QePseudopotentialFile,
+    QePwPseudopotential,
 )
 from projectkoios.integrations.quantumespresso.pw.data_extraction import (
     QePlaneWaveFrame,
@@ -15,6 +15,7 @@ from projectkoios.integrations.quantumespresso.pw.data_extraction import (
     QeQexsdData,
     QeWavefunctionOverlapMetric,
 )
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 
 
 def _qexsd() -> QeQexsdData:
@@ -55,17 +56,15 @@ def _qexsd() -> QeQexsdData:
 
 def _ultrasoft(
     formalism: str = "ultrasoft",
-) -> tuple[QePseudopotentialFile, ...]:
+) -> tuple[QePwPseudopotential, ...]:
     return (
-        QePseudopotentialFile(
-            pseudopotential=QePseudopotential(
-                symbol="Si",
-                exchange_correlation="PBE",
-                formalism=formalism,
-                relativistic_treatment="scalar-relativistic",
-                valence_electrons=4,
-                upf_version="2.0.1",
-            ),
+        QePwPseudopotential(
+            symbol="Si",
+            exchange_correlation="PBE",
+            formalism=formalism,
+            relativistic_treatment="scalar-relativistic",
+            valence_electrons=4,
+            calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
             filename="Si.pbe-n-van.UPF",
             sha256="1" * 64,
             byte_size=100,
@@ -123,13 +122,7 @@ def test_rejects_unknown_pseudopotential_formalism() -> None:
 
 
 def test_rejects_upf_label_not_bound_by_qexsd() -> None:
-    wrong = _ultrasoft()[0]
-    wrong = QePseudopotentialFile(
-        pseudopotential=wrong.pseudopotential,
-        filename="other.UPF",
-        sha256=wrong.sha256,
-        byte_size=wrong.byte_size,
-    )
+    wrong = replace(_ultrasoft()[0], filename="other.UPF")
 
     with pytest.raises(ValueError, match="labels disagree"):
         QePlaneWaveFrameExtractor().extract(

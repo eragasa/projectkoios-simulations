@@ -49,10 +49,10 @@ JOB DONE.
 
 
 def _summary(payload: bytes):  # type: ignore[no-untyped-def]
-    return QePwStdoutFileParser().parse(
-        payload,
+    return QePwStdoutFileParser(
+        payload=payload,
         output_file=QePwStdoutFile.from_prefix(prefix="silicon"),
-    )
+    ).parse()
 
 
 class QeRelaxationTrajectoryStreamParserTest(unittest.TestCase):

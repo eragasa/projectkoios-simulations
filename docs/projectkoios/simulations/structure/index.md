@@ -67,9 +67,7 @@ from projectkoios.simulations.structure import (
 delta = UnitCellDefectDelta(
     bulk_cell=bulk_cell,
     removals=(site_index,),
-    additions=(
-        Atom(symbol="P", position_fractional=removed_site.position_fractional),
-    ),
+    additions=(Atom(symbol="P", position_fractional=removed_site.position_fractional),),
     charge_state=0,
 )
 result = UnitCellDefectDeltaApplicator().action(request=delta)

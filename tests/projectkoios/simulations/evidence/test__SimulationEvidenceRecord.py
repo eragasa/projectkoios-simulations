@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import CalculatorInputSourceReference
 from projectkoios.simulations.evidence import (
     EvidenceArtifactReference,
@@ -36,7 +36,7 @@ def test_evidence_record_correlates_exact_inputs_artifacts_and_normalization() -
             sha256="1" * 64,
         ),
         calculator_input_sha256="3" * 64,
-        integration_id=CalculatorIntegrationId("quantum-espresso"),
+        integration_id=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
         calculator_name="Quantum ESPRESSO pw.x",
         calculator_version="7.4.1",
         execution=EvidenceArtifactReference(
@@ -98,7 +98,7 @@ def test_evidence_record_rejects_unmatched_normalization_sources() -> None:
                 sha256="1" * 64,
             ),
             calculator_input_sha256="3" * 64,
-            integration_id=CalculatorIntegrationId("vasp"),
+            integration_id=CalculatorIntegrationEnum.VASP,
             calculator_name="VASP",
             calculator_version="6",
             execution=EvidenceArtifactReference(

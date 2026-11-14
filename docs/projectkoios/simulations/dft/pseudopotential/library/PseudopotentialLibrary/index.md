@@ -1,77 +1,45 @@
 # `PseudopotentialLibrary`
 
-## Purpose
-
-`PseudopotentialLibrary(root: Path)` is an immutable deployment resolver for
-caller-selected `PseudopotentialFile` requirements. It discovers where exact
-required bytes are installed beneath one explicit local root. It does not choose
-scientific metadata, infer a family from an element, download files, or grant
-calculator authority.
+`PseudopotentialLibrary` resolves one caller-selected `DftPwPseudopotential` identity to an exact local file. It performs deployment resolution only: it does not choose a pseudopotential by element, rank collection members, apply recommended cutoffs, or authorize calculator execution.
 
 ## Construction contract
 
-`root` must satisfy all of the following, in validation order:
+`PseudopotentialLibrary(root)` requires an existing absolute directory. The root must be a real directory rather than a symbolic link. Invalid path types raise `TypeError`; relative, missing, non-directory, or symlink roots raise `ValueError`.
 
-1. it is a `pathlib.Path`, otherwise construction raises `TypeError`;
-2. it is absolute and its path parts contain no `..`, otherwise construction
-   raises `ValueError`; and
-3. it names an existing directory and is not itself a symlink, otherwise
-   construction raises `ValueError`.
-
-The record is frozen and slotted. Construction validates the deployment root at
-that instant; it does not cache directory contents.
+The explicit root limits all searches. Resolution does not traverse symbolic-link directories. A same-named file link is accepted only when its strict target remains beneath the root, so an external target cannot satisfy a declaration.
 
 ## `resolve(required)`
 
-`required` must be a `PseudopotentialFile`, otherwise `TypeError` is raised. Its
-`filename` is already constrained by that type to be a basename.
+`required` must be an exact `DftPwPseudopotential`. Its complete scientific parameterization and artifact fields have already been selected by the caller. Resolution searches beneath the root for the declared basename and verifies:
 
-Resolution performs these deterministic steps:
+1. the candidate basename equals `required.filename`;
+2. its strict target is a regular file beneath the root;
+3. its byte size equals `required.byte_size`; and
+4. its SHA-256 equals `required.sha256`.
 
-1. recursively enumerate entries beneath `root` having exactly the required
-   basename;
-2. sort candidate paths;
-3. reject a candidate that is a symlink, is not a regular file, or resolves
-   outside the configured root;
-4. compare its current byte size with `required.byte_size`;
-5. stream and compare its complete SHA-256 with `required.sha256`; and
-6. return the first sorted candidate satisfying every byte-identity check.
+The method returns the verified machine-local `Path`. Provider code may bind that path with `QePwPseudopotential.at_path()` or `VaspPwPseudopotential.at_path()`. The path is deployment state and is not added to portable scientific serialization.
 
-Scientific fields such as element, exchange-correlation approximation,
-formalism, relativistic treatment, and valence-electron count are not search
-criteria. The caller has already selected those fields by supplying the complete
-requirement. The library only binds that requirement to identical bytes.
+If multiple exact copies exist, deterministic path ordering selects the first byte-identical copy. This does not choose between different scientific declarations or establish a unique collection membership.
 
-If multiple files contain the same required bytes, the lexicographically first
-sorted path is returned. This is deterministic deployment resolution, not
-scientific preference.
+This resolver does not read a source-entry catalog or set manifests. Consumers requiring catalog admission or reviewed membership must establish those separately; a verified local path is not evidence that either requirement has been met.
 
 ### Resolution failures
 
-| Condition | Result |
+| Condition | Failure |
 |---|---|
-| No entry with the required basename exists beneath the root | `PseudopotentialNotFoundError` |
-| One or more same-named entries exist, but none passes type, containment, size, and SHA-256 checks | `PseudopotentialIntegrityError` |
-| The required value is not a `PseudopotentialFile` | `TypeError` |
-| A candidate disappears or becomes unreadable during inspection | The underlying filesystem exception propagates |
+| `required` is not a `DftPwPseudopotential` | `TypeError` |
+| No declared basename exists beneath the root | `PseudopotentialNotFoundError` |
+| Same-named files exist but none match exact bytes | `PseudopotentialIntegrityError` |
+| The root becomes unavailable after construction | `PseudopotentialNotFoundError` |
 
-The method does not suppress filesystem races. A consumer that retains a path
-must retain the exact `PseudopotentialFile` requirement with it and resolve or
-re-verify the bytes at the boundary where they are consumed.
+No fallback or partial match is accepted. A matching filename alone is insufficient.
 
 ## Example
 
 ```python
-from pathlib import Path
-
-from projectkoios.simulations.dft.pseudopotential.library import (
-    PseudopotentialLibrary,
-)
-
-# `required_file` is a fully specified PseudopotentialFile selected elsewhere.
-library = PseudopotentialLibrary(Path("/opt/pseudopotentials/quantum-espresso"))
-path = library.resolve(required_file)
+required = DftPwPseudopotential.from_dict(payload)
+path = library.resolve(required)
+deployed = QePwPseudopotential.from_dict(required.to_dict()).at_path(path)
 ```
 
-Creating the library or resolving a path does not run a calculator and does not
-constitute execution authorization.
+The resulting `deployed` value has verified local state, but its `to_dict()` mapping remains the same portable declaration as `required`. Resolution establishes byte identity only; it does not establish convergence, transferability, suitability, or scientific acceptance.

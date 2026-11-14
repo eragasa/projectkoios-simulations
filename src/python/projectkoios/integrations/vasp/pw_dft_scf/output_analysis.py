@@ -13,9 +13,7 @@ from projectkoios.integrations.vasp.data_extraction import (
     VaspDataArtifactError,
     VaspDataSourceExtractor,
 )
-from projectkoios.integrations.vasp.pw_dft_scf.projection import (
-    VASP_SCF_INTEGRATION_ID,
-)
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfNativeArtifact,
     PwDftScfObservation,
@@ -126,7 +124,7 @@ class VaspScfDataExtractor:
             converged=outcar.electronic_converged,
             completed=outcar.completed,
             native_artifact=PwDftScfNativeArtifact(
-                integration_id=VASP_SCF_INTEGRATION_ID,
+                integration_id=CalculatorIntegrationEnum.VASP,
                 artifact_id=outcar_artifact.relative_path,
                 sha256=outcar_artifact.sha256,
                 byte_size=outcar_artifact.byte_size,
@@ -158,7 +156,7 @@ class VaspScfDataExtractor:
             "vectors is negative.",
             code="negative-lattice-orientation",
             native_artifact=PwDftScfNativeArtifact(
-                integration_id=VASP_SCF_INTEGRATION_ID,
+                integration_id=CalculatorIntegrationEnum.VASP,
                 artifact_id=artifact_id,
                 sha256=hashlib.sha256(payload).hexdigest(),
                 byte_size=len(payload),

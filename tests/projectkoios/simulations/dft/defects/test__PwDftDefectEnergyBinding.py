@@ -5,12 +5,10 @@ from dataclasses import replace
 
 import pytest
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.calculator_input import (
     CalculatorInputArtifact,
-    CalculatorInputMapping,
     CalculatorInputRecord,
-    CalculatorInputSourceReference,
 )
 from projectkoios.simulations.defects import DefectContentReference, DefectEnergyRole
 from projectkoios.simulations.dft.defects import (
@@ -18,15 +16,14 @@ from projectkoios.simulations.dft.defects import (
     PwDftDefectEnergyBinding,
 )
 from projectkoios.simulations.dft.pseudopotential import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
+    DftPwPseudopotential,
 )
 from projectkoios.simulations.dft.pw.scf.base import (
     PwDftScfNativeArtifact,
     PwDftScfObservation,
 )
 from projectkoios.simulations.dft.pw.simulation import ResolvedPwDftSimulation
+from projectkoios.simulations.library.codec import simulation_source_reference
 from tests.projectkoios.simulations.dft.pw.scf.support import silicon_scf_request
 from tests.projectkoios.simulations.dft.pw.support import silicon_structure_resolution
 
@@ -41,43 +38,35 @@ def _reference(stable_id: str, digit: str) -> DefectContentReference:
     )
 
 
-def test_dft_binding_requires_exact_input_mappings_and_final_scf() -> None:
+def test_dft_binding_requires_exact_specification_and_final_scf() -> None:
     request = silicon_scf_request()
     simulation_intent = replace(
         request.specification.simulation,
         pseudopotentials=(
-            PseudopotentialFile(
-                pseudopotential=Pseudopotential(
-                    symbol="Si",
-                    exchange_correlation="PBE",
-                    formalism="PAW",
-                    relativistic_treatment="scalar-relativistic",
-                    valence_electrons=4,
-                ),
-                artifact_format=PseudopotentialArtifactFormat.UPF,
-                artifact_format_version="2.0.1",
+            DftPwPseudopotential(
+                symbol="Si",
+                exchange_correlation="PBE",
+                formalism="PAW",
+                relativistic_treatment="scalar-relativistic",
+                valence_electrons=4,
+                calculator=CalculatorIntegrationEnum.QUANTUM_ESPRESSO,
                 filename="Si.upf",
                 sha256="1" * 64,
                 byte_size=100,
             ),
         ),
     )
+    specification = replace(request.specification, simulation=simulation_intent)
     simulation = ResolvedPwDftSimulation(
         simulation=simulation_intent,
         structure=silicon_structure_resolution(),
     )
-    integration_id = CalculatorIntegrationId("quantum-espresso")
+    integration_id = CalculatorIntegrationEnum.QUANTUM_ESPRESSO
     content = b"input\n"
     calculator_input = CalculatorInputRecord(
         input_id="silicon-input",
         schema_version=1,
-        source=CalculatorInputSourceReference(
-            simulation_id="silicon-scf",
-            representation="test",
-            schema_version=1,
-            byte_size=10,
-            sha256="2" * 64,
-        ),
+        source=simulation_source_reference(specification),
         integration_id=integration_id,
         calculator_name="Quantum ESPRESSO pw.x",
         calculator_version_constraint=">=7,<8",
@@ -93,24 +82,6 @@ def test_dft_binding_requires_exact_input_mappings_and_final_scf() -> None:
             ),
         ),
         external_requirements=(),
-        mappings=(
-            CalculatorInputMapping(
-                neutral_field="delta_n_electrons",
-                neutral_value="0",
-                native_fields=("SYSTEM.tot_charge",),
-                native_values=("0",),
-                effect="constraint",
-                qualification="Positive QE charge removes electrons.",
-            ),
-            CalculatorInputMapping(
-                neutral_field="spin",
-                neutral_value="unpolarized",
-                native_fields=("SYSTEM.nspin",),
-                native_values=("1",),
-                effect="mode",
-                qualification="One QE spin channel represents unpolarized intent.",
-            ),
-        ),
         preparation_operation="qe.render",
         preparation_version="1",
     )
@@ -131,7 +102,7 @@ def test_dft_binding_requires_exact_input_mappings_and_final_scf() -> None:
     binding = PwDftDefectEnergyBinding(
         energy_id="silicon-energy",
         role=DefectEnergyRole.PRISTINE,
-        simulation_id="silicon-scf",
+        specification=specification,
         simulation=simulation,
         calculator_input=calculator_input,
         observation=observation,

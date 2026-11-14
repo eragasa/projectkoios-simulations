@@ -1,6 +1,6 @@
 # `PwDftRelaxationConvergencePolicy`
 
-Declare common termination quantities without choosing backend algorithms.
+Declare common termination quantities without choosing calculator-native algorithms.
 
 ## Members
 

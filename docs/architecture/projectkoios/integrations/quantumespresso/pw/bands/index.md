@@ -1,9 +1,9 @@
-# Quantum ESPRESSO band-path projection and QEXSD extraction
+# Quantum ESPRESSO band-path sampling and QEXSD extraction
 
 This component maps a cell-bound `PwDftBandsSimulation` to `pw.x` bands input
 and maps the resulting full-precision QEXSD spectrum back to
 `BandDiagramData`. `PwDftSimulation.unit_cell` is the only lattice source;
-`QeBandsPathProjection` does not accept a bare path or another cell.
+`QeBandsPathSamplingPlan` does not accept a bare path or another cell.
 ProjectKoios renders the final diagram itself. The maintained pipeline does not
 use `bands.x`, `plotband.x`, or GNU plotting files.
 
@@ -19,12 +19,12 @@ The computational sequence is:
 6. pass that neutral data to an application-owned renderer.
 
 Steps 1 and 2 require explicit calculator-execution authorization. The path
-projection and extraction objects neither authorize execution nor discover
+sampling-plan and extraction objects neither authorize execution nor discover
 files.
 
-## `QeBandsPathProjection`
+## `QeBandsPathSamplingPlan`
 
-The projection inspects the path's explicit coordinate-system enum.
+The sampling plan inspects the path's explicit coordinate-system enum.
 `reciprocal-fractional` maps deterministically to `K_POINTS crystal_b`; the
 native option is not an independently configurable string. Unsupported systems
 are rejected. Every path vertex is written with an integer interpolation count.
@@ -55,10 +55,10 @@ branch 2: 1 * 20 + 1 = 21 samples
 total:                    82 samples
 ```
 
-The projection preserves the caller's labels and coordinates. It does not
+The sampling plan preserves the caller's labels and coordinates. It does not
 validate crystallographic symmetry or select a standard path. A caller may
 first bind a calculator-neutral `SetyawanCurtaroloPathDefinition`; its validated
-and, when necessary, basis-transformed path then follows this same projection
+and, when necessary, basis-transformed path then follows this same preparation
 route without calculator-specific path logic.
 
 ## Authoritative source hierarchy
@@ -92,14 +92,14 @@ by `QuantumEspressoXsdDocumentParser`, including:
 
 Before interpreting k-points, the extractor reconstructs the QEXSD final
 `UnitCell` and compares its source-ordered lattice vectors, atom symbols, and
-fractional positions with `projection.calculation.simulation.unit_cell`.
+fractional positions with `sampling_plan.calculation.simulation.unit_cell`.
 A reordered or different basis is rejected even when symmetry would make the
 resulting path physically equivalent. The default absolute cell comparison
 tolerance is `1e-7`, allowing only bounded unit-conversion roundoff.
 
 The extractor also fails closed when required fields are absent, the declared
 unit system is unsupported, dimensions disagree, the expected band count
-differs, or any observed k-point differs from the projected path beyond the
+differs, or any observed k-point differs from the prepared path beyond the
 configured absolute tolerance.
 
 ### K-point validation
@@ -157,8 +157,8 @@ E_eV = E_hartree * 27.211386245988
 
 The conversion uses the CODATA 2018 Hartree-to-eV value. Occupations are
 retained exactly as parsed; they are not rescaled or interpreted. The extractor
-creates one neutral spin channel from one source row per projected k-point.
-Spin-expanded layouts that do not have exactly one row per projected sample are
+creates one neutral spin channel from one source row per prepared k-point.
+Spin-expanded layouts that do not have exactly one row per prepared sample are
 rejected rather than guessed.
 
 An energy reference remains caller-supplied. The extractor does not infer the

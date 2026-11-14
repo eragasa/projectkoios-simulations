@@ -6,6 +6,9 @@ import math
 from dataclasses import dataclass
 from enum import StrEnum
 
+from projectkoios.integrations.quantumespresso.pw.calculation import (
+    QePwCalculationEnum,
+)
 from projectkoios.integrations.quantumespresso.pw.inputfile.base import (
     QeAtomicSpecies,
     QeAtomicSpeciesCard,
@@ -17,7 +20,6 @@ from projectkoios.integrations.quantumespresso.pw.inputfile.model import (
     ControlBlock,
     PwInputGroup,
 )
-from projectkoios.simulations.dft.pw.settings import CalculationType
 
 
 class QeNscfVerbosity(StrEnum):
@@ -51,8 +53,8 @@ class QeNscfControlBlock(ControlBlock):
 
     def __post_init__(self) -> None:
         super(QeNscfControlBlock, self).__post_init__()
-        if self.calculation_type is not CalculationType.nscf:
-            raise ValueError("NSCF control calculation type must be nscf")
+        if self.calculation is not QePwCalculationEnum.NSCF:
+            raise ValueError("NSCF control calculation must be NSCF")
         if type(self.verbosity) is not QeNscfVerbosity:
             raise TypeError("verbosity must be a QeNscfVerbosity")
         if type(self.iprint) is not int or self.iprint < 0:

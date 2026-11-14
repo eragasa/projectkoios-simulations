@@ -1,4 +1,4 @@
-"""Calculator-neutral pseudopotential identities and deployment resolution."""
+"""Plane-wave DFT pseudopotential identities and local resolution."""
 
 from projectkoios.simulations.dft.pseudopotential.library import (
     PseudopotentialIntegrityError,
@@ -6,16 +6,14 @@ from projectkoios.simulations.dft.pseudopotential.library import (
     PseudopotentialNotFoundError,
 )
 from projectkoios.simulations.dft.pseudopotential.model import (
-    Pseudopotential,
-    PseudopotentialArtifactFormat,
-    PseudopotentialFile,
+    DftPwPseudopotential,
+    RelativisticTreatmentEnum,
 )
 
 __all__ = (
-    "Pseudopotential",
-    "PseudopotentialArtifactFormat",
-    "PseudopotentialFile",
+    "DftPwPseudopotential",
     "PseudopotentialIntegrityError",
+    "RelativisticTreatmentEnum",
     "PseudopotentialLibrary",
     "PseudopotentialNotFoundError",
 )

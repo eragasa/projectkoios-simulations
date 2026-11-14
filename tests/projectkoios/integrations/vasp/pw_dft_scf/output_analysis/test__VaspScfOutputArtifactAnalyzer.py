@@ -20,9 +20,7 @@ from projectkoios.integrations.vasp.pw_dft_scf.output_analysis import (
     VaspScfDataExtractor,
     VaspScfOutputArtifactAnalyzer,
 )
-from projectkoios.integrations.vasp.pw_dft_scf.projection import (
-    VASP_SCF_INTEGRATION_ID,
-)
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from tests.projectkoios.integrations.vasp.outcar import (
     test__VaspOutcarParser as outcar_test,
 )
@@ -63,7 +61,7 @@ class VaspScfOutputArtifactAnalyzerTest(unittest.TestCase):
         self.assertEqual(observation.total_energy_ev_per_atom, -5.42028391)
         self.assertEqual(
             observation.native_artifact.integration_id,
-            VASP_SCF_INTEGRATION_ID,
+            CalculatorIntegrationEnum.VASP,
         )
         self.assertTrue(observation.completed)
         self.assertTrue(observation.converged)
@@ -110,7 +108,8 @@ class VaspScfOutputArtifactAnalyzerTest(unittest.TestCase):
         self.assertFalse(data.consistency.vasprun_kpoint_count_matches)
         self.assertFalse(data.consistency.vasprun_total_energy_matches)
         self.assertIs(
-            data.observation.native_artifact.integration_id, VASP_SCF_INTEGRATION_ID
+            data.observation.native_artifact.integration_id,
+            CalculatorIntegrationEnum.VASP,
         )
 
     def test_large_identity_artifact_enforces_limit_during_growth(self) -> None:

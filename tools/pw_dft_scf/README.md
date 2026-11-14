@@ -12,12 +12,18 @@ are not included in the wheel and never start QE or VASP.
 | `compare_convergence.py` | Compare normalized convergence evidence |
 | `plot_structure.py` | Write a standalone Plotly structure visualization |
 
+`comparison_configuration.py` owns typed comparison records;
 `configuration.py`, `environment.py`, and `structure_repository.py` implement
-shared bounded loading. `config/runner.toml` pins the authenticated simulation
-manifest, the exact provenance-bearing structure manifest, and the remaining
-projection/recipe catalog. The adapter delegates exact simulation and structure
-integrity checks to the protected `SimulationLibrary` and `StructureLibrary`
-contracts instead of reconstructing neutral scientific specifications.
+shared bounded loading. `config/runner.json` pins the authenticated simulation
+manifest and the exact provenance-bearing structure manifest. Campaign JSON
+owns the typed recipe, policy, runtime, and replay state. The canonical runner
+configuration owns provider-native input-assembly state. Comparison JSON owns
+typed campaign references, comparison identity, convergence kind, and explicit
+single-SCF energy-alignment declarations; comparison tools contain no TOML
+configuration parser.
+The adapter delegates exact simulation and structure integrity checks to the
+protected `SimulationLibrary` and `StructureLibrary` contracts instead of
+reconstructing neutral scientific specifications.
 
 Install the `cpn` extra for local Petri-net replay and the `visualization` extra
 for structure plotting. Calculator execution always requires a separate

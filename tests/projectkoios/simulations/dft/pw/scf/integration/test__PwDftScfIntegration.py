@@ -13,7 +13,7 @@ class PwDftScfIntegrationTest(unittest.TestCase):
         self.assertTrue(inspect.isabstract(PwDftScfIntegration))
         self.assertEqual(
             PwDftScfIntegration.__abstractmethods__,
-            frozenset({"analyze", "integration_id", "project"}),
+            frozenset({"analyze", "integration_id", "prepare"}),
         )
 
 

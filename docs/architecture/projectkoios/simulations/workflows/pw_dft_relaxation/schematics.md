@@ -9,10 +9,10 @@ campaign ID + integration ID + neutral relaxation request
                   integration registry lookup
                              |
                              v
-                    input projection wrapper
+                    input preparer
                              |
                              v
-        projection + rendered filenames + external inputs
+        prepared input + rendered filenames + external inputs
                              |
                              v
          separate-explicit-external-authority-required
@@ -21,7 +21,7 @@ campaign ID + integration ID + neutral relaxation request
 ## Intended workflow shape
 
 ```text
-campaign -> projection_action -> input_projected
+campaign -> preparation_action -> input_prepared
                                    |
                                    v
                        external_authority_required
@@ -37,12 +37,12 @@ canonical CPN requires a separately reviewed WORKFLOWS contract and runtime.
 ## Authority boundary
 
 ```text
-PwDftRelaxationComposer ----> deterministic projection and handoff
+PwDftRelaxationComposer ----> deterministic preparation and handoff
               |
               X----> calculator process, scheduler, or reusable authority
 ```
 
-The cleaned `qe_projection.py` example follows the first edge only. Its
+The cleaned `qe_preparation.py` example follows the first edge only. Its
 historical `execute_relaxation.py` source name remains in provenance, not in the
 current example surface.
 

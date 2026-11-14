@@ -32,6 +32,8 @@ OVERLAY_SOURCE_PATH = (
 )
 EVOLVED_AFTER_RELOCATION = frozenset(
     {
+        "examples/workflows/pw_dft_relaxation/README.md",
+        "examples/workflows/pw_dft_relaxation/qe_projection.py",
         "examples/workflows/pw_dft_scf/README.md",
         "examples/workflows/pw_dft_scf/campaigns/qe-cutoff.toml",
         "examples/workflows/pw_dft_scf/campaigns/qe-grid.toml",
@@ -41,14 +43,22 @@ EVOLVED_AFTER_RELOCATION = frozenset(
         "examples/workflows/pw_dft_scf/campaigns/vasp-grid.toml",
         "examples/workflows/pw_dft_scf/campaigns/vasp-kpoint.toml",
         "examples/workflows/pw_dft_scf/campaigns/vasp-single.toml",
+        "examples/workflows/pw_dft_scf/comparisons/cutoff-qe-vs-vasp.toml",
+        "examples/workflows/pw_dft_scf/comparisons/grid-qe-vs-vasp.toml",
+        "examples/workflows/pw_dft_scf/comparisons/kpoint-qe-vs-vasp.toml",
+        "examples/workflows/pw_dft_scf/comparisons/single-qe-vs-vasp.toml",
         "tools/pw_dft_scf/README.md",
         "tools/pw_dft_scf/config/README.md",
         "tools/pw_dft_scf/config/catalog.toml",
         "tools/pw_dft_scf/config/runner.toml",
+        "tools/pw_dft_scf/compare_convergence.py",
+        "tools/pw_dft_scf/compare_single.py",
         "tools/pw_dft_scf/configuration.py",
         "tools/pw_dft_scf/environment.py",
         "tools/pw_dft_scf/plot_structure.py",
+        "tools/pw_dft_scf/plan.py",
         "tools/pw_dft_scf/render_inputs.py",
+        "tools/pw_dft_scf/replay.py",
         "tests/examples/test__pw_dft_relaxation_qe_projection.py",
         "tests/tools/pw_dft_scf/test__InputProjectionRunner.py",
         "tests/support/exact_provider_graph_probe.py",
@@ -97,11 +107,13 @@ def test_complete_source_closure_has_explicit_final_dispositions() -> None:
     assert destination_paths > EVOLVED_AFTER_RELOCATION
     for row in relocation_rows:
         destination = REPOSITORY_ROOT / row["destination_path"]
-        assert destination.is_file(), row["destination_path"]
         if row["destination_path"] in EVOLVED_AFTER_RELOCATION:
             continue
+        assert destination.is_file(), row["destination_path"]
         assert len(destination.read_bytes()) == int(row["destination_bytes"])
         assert _sha256(destination) == row["destination_sha256"]
+    assert (REPOSITORY_ROOT / "tools/pw_dft_scf/config/runner.json").is_file()
+    assert not (REPOSITORY_ROOT / "tools/pw_dft_scf/config/runner.toml").exists()
 
 
 def test_clean_layout_separates_production_tools_and_examples() -> None:
@@ -127,22 +139,15 @@ def test_clean_layout_separates_production_tools_and_examples() -> None:
         len(
             tuple(
                 (REPOSITORY_ROOT / "examples/workflows/pw_dft_scf/campaigns").glob(
-                    "*.toml"
+                    "*.json"
                 )
             )
         )
         == 8
     )
-    assert (
-        len(
-            tuple(
-                (REPOSITORY_ROOT / "examples/workflows/pw_dft_scf/comparisons").glob(
-                    "*.toml"
-                )
-            )
-        )
-        == 4
-    )
+    comparisons = REPOSITORY_ROOT / "examples/workflows/pw_dft_scf/comparisons"
+    assert len(tuple(comparisons.glob("*.json"))) == 4
+    assert tuple(comparisons.glob("*.toml")) == ()
 
 
 def test_source_closure_uses_exactly_one_approved_replay_overlay() -> None:

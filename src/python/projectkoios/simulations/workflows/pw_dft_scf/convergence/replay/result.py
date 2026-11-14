@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from projectkoios.simulations.calculator import CalculatorIntegrationId
+from projectkoios.simulations.calculator import CalculatorIntegrationEnum
 from projectkoios.simulations.dft.pw.scf.base import PwDftScfObject
 from projectkoios.simulations.workflows.pw_dft_scf.convergence.base import (
     PwDftScfConvergenceAssessment,
@@ -24,7 +24,7 @@ class PwDftScfConvergenceReplayResult(PwDftScfObject):
     """Record the result of the stable convergence-replay action."""
 
     evidence_id: str
-    integration_id: CalculatorIntegrationId
+    integration_id: CalculatorIntegrationEnum
     observation_count: int
     initial_assessment: PwDftScfConvergenceAssessment
     initial_extension: ExtendPwDftScfConvergence
@@ -43,8 +43,8 @@ class PwDftScfConvergenceReplayResult(PwDftScfObject):
     def __post_init__(self) -> None:
         if type(self.evidence_id) is not str or not self.evidence_id:
             raise ValueError("evidence_id must be nonempty")
-        if type(self.integration_id) is not CalculatorIntegrationId:
-            raise TypeError("integration_id must be a CalculatorIntegrationId")
+        if type(self.integration_id) is not CalculatorIntegrationEnum:
+            raise TypeError("integration_id must be a CalculatorIntegrationEnum")
         if type(self.observation_count) is not int or self.observation_count <= 0:
             raise ValueError("observation_count must be positive")
         if type(self.initial_assessment) is not PwDftScfConvergenceAssessment:

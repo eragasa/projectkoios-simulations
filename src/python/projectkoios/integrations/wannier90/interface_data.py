@@ -1,4 +1,4 @@
-"""Typed adaptation of Wannier90 eigenvalue, projection, and overlap files."""
+"""Typed adaptation of Wannier90 eigenvalue and overlap files."""
 
 from __future__ import annotations
 
@@ -15,7 +15,9 @@ from projectkoios.physkit.units.quantities import (
 )
 
 from ._parsing import (
+    DEFAULT_LIMITS,
     BoundedParser,
+    Wannier90ParserLimits,
     checked_product,
     decode_text,
     parse_fortran_real,
@@ -95,8 +97,8 @@ class Wannier90EigenvalueParser(BoundedParser):
 
 
 @dataclass(frozen=True, slots=True, eq=False)
-class Wannier90ProjectionData:
-    """Retain native band-by-projection AMN matrices at ordered k points."""
+class Wannier90TrialOrbitalOverlapData:
+    """Retain native band-by-trial-orbital AMN matrices at ordered k points."""
 
     matrices: tuple[ComplexMatrixQuantity, ...]
 
@@ -107,14 +109,18 @@ class Wannier90ProjectionData:
             raise TypeError("every matrix must be ComplexMatrixQuantity")
         shape = self.matrices[0].magnitude.shape
         if shape[0] == 0 or shape[1] == 0:
-            raise ValueError("projection matrices must have nonzero dimensions")
+            raise ValueError(
+                "trial-orbital overlap matrices must have nonzero dimensions"
+            )
         for matrix in self.matrices:
             if type(matrix) is not ComplexMatrixQuantity:
                 raise TypeError("every matrix must be ComplexMatrixQuantity")
             if matrix.magnitude.shape != shape:
-                raise ValueError("all projection matrices must have equal shape")
+                raise ValueError(
+                    "all trial-orbital overlap matrices must have equal shape"
+                )
             if not isinstance(matrix.unit, Unitless):
-                raise ValueError("projection matrices must be unitless")
+                raise ValueError("trial-orbital overlap matrices must be unitless")
 
     @property
     def kpoint_count(self) -> int:
@@ -125,72 +131,100 @@ class Wannier90ProjectionData:
         return int(self.matrices[0].magnitude.shape[0])
 
     @property
-    def projection_count(self) -> int:
-        """Return the AMN projection count, not an inferred Wannier count."""
+    def trial_orbital_count(self) -> int:
+        """Return the AMN trial-orbital count, not an inferred Wannier count."""
         return int(self.matrices[0].magnitude.shape[1])
 
 
-class Wannier90ProjectionParser(BoundedParser):
-    """Parse one bounded UTF-8 Wannier90 ``.amn`` payload."""
+class Wannier90TrialOrbitalOverlapParser(BoundedParser):
+    """Parse ``.amn`` band-to-trial-orbital overlaps at ordered k points."""
 
-    def execute(self, payload: bytes) -> Wannier90ProjectionData:
-        text = decode_text(payload, "projection", self.limits)
+    __slots__ = ("_payload",)
+
+    def __init__(
+        self,
+        *,
+        payload: bytes,
+        limits: Wannier90ParserLimits = DEFAULT_LIMITS,
+    ) -> None:
+        super().__init__(limits)
+        if type(payload) is not bytes:
+            raise TypeError("payload must be bytes")
+        self._payload = payload
+
+    def parse(self) -> Wannier90TrialOrbitalOverlapData:
+        """Return complete AMN matrices indexed by band and trial orbital."""
+        text = decode_text(self._payload, "trial-orbital overlap", self.limits)
         lines = text.splitlines()
         if len(lines) < 2:
-            raise ValueError("projection payload lacks its dimension header")
+            raise ValueError("trial-orbital overlap payload lacks its dimension header")
         dimensions = lines[1].split()
         if len(dimensions) != 3:
-            raise ValueError("projection dimension header must contain three integers")
+            raise ValueError(
+                "trial-orbital overlap dimension header must contain three integers"
+            )
         try:
             raw_dimensions = tuple(int(field) for field in dimensions)
         except ValueError as error:
-            raise ValueError("projection dimensions must be integers") from error
+            raise ValueError(
+                "trial-orbital overlap dimensions must be integers"
+            ) from error
         band_count = positive_dimension(raw_dimensions[0], "band_count", self.limits)
         kpoint_count = positive_dimension(
             raw_dimensions[1], "kpoint_count", self.limits
         )
-        projection_count = positive_dimension(
-            raw_dimensions[2], "projection_count", self.limits
+        trial_orbital_count = positive_dimension(
+            raw_dimensions[2], "trial_orbital_count", self.limits
         )
         expected_count = checked_product(
-            (kpoint_count, band_count, projection_count), "projection", self.limits
+            (kpoint_count, band_count, trial_orbital_count),
+            "trial-orbital overlap",
+            self.limits,
         )
         entries = tuple(line for line in lines[2:] if line.strip())
         if len(entries) != expected_count:
-            raise ValueError("projection payload does not contain a complete table")
+            raise ValueError(
+                "trial-orbital overlap payload does not contain a complete table"
+            )
         parsed: list[tuple[int, int, int, complex]] = []
         occupied: set[tuple[int, int, int]] = set()
         for line in entries:
             fields = line.split()
             if len(fields) != 5:
-                raise ValueError("projection entry must contain five fields")
+                raise ValueError("trial-orbital overlap entry must contain five fields")
             try:
                 band = int(fields[0]) - 1
-                projection = int(fields[1]) - 1
+                trial_orbital = int(fields[1]) - 1
                 kpoint = int(fields[2]) - 1
             except ValueError as error:
-                raise ValueError("projection indices must be integers") from error
+                raise ValueError(
+                    "trial-orbital overlap indices must be integers"
+                ) from error
             value = complex(
-                parse_fortran_real(fields[3], "projection real part"),
-                parse_fortran_real(fields[4], "projection imaginary part"),
+                parse_fortran_real(fields[3], "trial-orbital overlap real part"),
+                parse_fortran_real(fields[4], "trial-orbital overlap imaginary part"),
             )
-            key = (kpoint, band, projection)
+            key = (kpoint, band, trial_orbital)
             if not (
                 0 <= kpoint < kpoint_count
                 and 0 <= band < band_count
-                and 0 <= projection < projection_count
+                and 0 <= trial_orbital < trial_orbital_count
             ):
-                raise ValueError("projection entry index lies outside dimensions")
+                raise ValueError(
+                    "trial-orbital overlap entry index lies outside dimensions"
+                )
             if key in occupied:
-                raise ValueError("projection payload contains a duplicate index")
+                raise ValueError(
+                    "trial-orbital overlap payload contains a duplicate index"
+                )
             occupied.add(key)
-            parsed.append((kpoint, band, projection, value))
+            parsed.append((kpoint, band, trial_orbital, value))
         matrices: npt.NDArray[np.complex128] = np.empty(
-            (kpoint_count, band_count, projection_count), dtype=np.complex128
+            (kpoint_count, band_count, trial_orbital_count), dtype=np.complex128
         )
-        for kpoint, band, projection, value in parsed:
-            matrices[kpoint, band, projection] = value
-        return Wannier90ProjectionData(
+        for kpoint, band, trial_orbital, value in parsed:
+            matrices[kpoint, band, trial_orbital] = value
+        return Wannier90TrialOrbitalOverlapData(
             tuple(ComplexMatrixQuantity(matrix, Unitless()) for matrix in matrices)
         )
 
