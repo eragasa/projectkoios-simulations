@@ -71,6 +71,24 @@ class QePwNscfInputPreparerTest(unittest.TestCase):
         with self.assertRaisesRegex(NotImplementedError, "smearing"):
             QePwNscfInputPreparer(configuration).prepare(_structure())
 
+    def test_configuration_rejects_mutable_species_sequence(self) -> None:
+        configuration = _configuration()
+
+        with self.assertRaisesRegex(TypeError, "species must be a nonempty tuple"):
+            replace(
+                configuration,
+                species=list(configuration.species),  # type: ignore[arg-type]
+            )
+
+    def test_configuration_rejects_mutable_kpoint_sequence(self) -> None:
+        configuration = _configuration()
+
+        with self.assertRaisesRegex(TypeError, "kpoints must be a nonempty tuple"):
+            replace(
+                configuration,
+                kpoints=list(configuration.kpoints),  # type: ignore[arg-type]
+            )
+
     def test_configuration_rejects_reducible_kpoint_policy(self) -> None:
         with self.assertRaisesRegex(ValueError, "requires symmetry"):
             replace(_configuration(), disable_symmetry=False)

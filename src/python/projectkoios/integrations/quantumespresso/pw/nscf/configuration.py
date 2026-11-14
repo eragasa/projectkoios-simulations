@@ -42,7 +42,7 @@ class QeNscfKPoint:
 
 @dataclass(frozen=True, slots=True)
 class QePwNscfConfiguration:
-    """Declare all QE-native controls required for deterministic NSCF preparation."""
+    """Declare native NSCF controls with immutable species and k-point tuples."""
 
     species: tuple[QeAtomicSpecies, ...]
     kpoints: tuple[QeNscfKPoint, ...]
@@ -66,20 +66,26 @@ class QePwNscfConfiguration:
     kpoint_precision: int = 12
 
     def __post_init__(self) -> None:
-        if not self.species or any(
-            type(item) is not QeAtomicSpecies for item in self.species
+        if (
+            type(self.species) is not tuple
+            or not self.species
+            or any(type(item) is not QeAtomicSpecies for item in self.species)
         ):
-            raise TypeError("species must contain QeAtomicSpecies values")
+            raise TypeError(
+                "species must be a nonempty tuple of QeAtomicSpecies values"
+            )
         symbols = tuple(item.symbol for item in self.species)
         filenames = tuple(item.pseudopotential_filename for item in self.species)
         if len(symbols) != len(set(symbols)):
             raise ValueError("species symbols must be unique")
         if len(filenames) != len(set(filenames)):
             raise ValueError("pseudopotential filenames must be unique")
-        if not self.kpoints or any(
-            type(item) is not QeNscfKPoint for item in self.kpoints
+        if (
+            type(self.kpoints) is not tuple
+            or not self.kpoints
+            or any(type(item) is not QeNscfKPoint for item in self.kpoints)
         ):
-            raise TypeError("kpoints must contain QeNscfKPoint values")
+            raise TypeError("kpoints must be a nonempty tuple of QeNscfKPoint values")
         if not math.isclose(
             sum(item.weight for item in self.kpoints),
             1.0,

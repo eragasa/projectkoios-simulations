@@ -20,7 +20,15 @@ class VaspNonlocalProjectorEvaluationSpace(StrWireEnum):
 
 @dataclass(frozen=True, slots=True)
 class VaspPwScfConfiguration(BaseTypedRecord):
-    """Declare VASP electronic controls not implied by common SCF intent."""
+    """Declare VASP electronic controls not implied by common SCF intent.
+
+    Integer controls require built-in ``int`` values, excluding booleans. Energy
+    controls require finite built-in ``float`` values in eV; nonfinite values,
+    including overflow to infinity before construction, are rejected. No numeric
+    coercion is performed. Labels and the native algorithm require built-in
+    strings. Invalid scalar types raise ``TypeError``; invalid ranges raise
+    ``ValueError``.
+    """
 
     system_label: str = "Plane-wave DFT SCF"
     poscar_comment: str = "Plane-wave DFT SCF"
@@ -34,15 +42,27 @@ class VaspPwScfConfiguration(BaseTypedRecord):
     )
 
     def __post_init__(self) -> None:
-        if not self.system_label or self.system_label != self.system_label.strip():
-            raise ValueError("system_label must be nonempty and stripped")
-        if (
-            not self.poscar_comment
-            or self.poscar_comment != self.poscar_comment.strip()
+        for text_label, text_value in (
+            ("system_label", self.system_label),
+            ("poscar_comment", self.poscar_comment),
+            ("algorithm", self.algorithm),
         ):
-            raise ValueError("poscar_comment must be nonempty and stripped")
-        if not self.algorithm or self.algorithm != self.algorithm.strip():
-            raise ValueError("algorithm must be nonempty and stripped")
+            if type(text_value) is not str:
+                raise TypeError(f"{text_label} must be a built-in string")
+            if not text_value or text_value != text_value.strip():
+                raise ValueError(f"{text_label} must be nonempty and stripped")
+        for integer_label, integer_value in (
+            ("maximum_electronic_steps", self.maximum_electronic_steps),
+            ("smearing_method", self.smearing_method),
+        ):
+            if type(integer_value) is not int:
+                raise TypeError(f"{integer_label} must be a built-in integer")
+        for energy_label, energy_value in (
+            ("electronic_tolerance_ev", self.electronic_tolerance_ev),
+            ("smearing_width_ev", self.smearing_width_ev),
+        ):
+            if type(energy_value) is not float:
+                raise TypeError(f"{energy_label} must be a built-in float")
         if self.maximum_electronic_steps <= 0:
             raise ValueError("maximum_electronic_steps must be positive")
         if (
