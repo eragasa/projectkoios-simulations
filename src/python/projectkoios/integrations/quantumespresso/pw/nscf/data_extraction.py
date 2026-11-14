@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
+from typing import Self
 
 from projectkoios.integrations.quantumespresso.pw.data_extraction.base import (
     QePwCapturedStreamData,
@@ -105,6 +106,30 @@ class QeNscfSpectralData:
         if type(self.exit_status) is not int or not 0 <= self.exit_status <= 255:
             raise ValueError("exit_status must be in 0..255")
 
+    @classmethod
+    def from_document(cls, document: QexsdDocument) -> Self:
+        """Retain native parsed values without reparsing or unit conversion."""
+        if type(document) is not QexsdDocument:
+            raise TypeError("document must be a QexsdDocument")
+        return cls(
+            source_path=document.source_path,
+            source_sha256=document.source_sha256,
+            source_byte_count=document.source_byte_count,
+            qexsd_version=document.qexsd_version,
+            producing_application=document.producing_application,
+            producing_application_version=document.producing_application_version,
+            declared_unit_system_label=document.declared_unit_system_label,
+            k_points=document.k_points,
+            k_point_weights=document.k_point_weights,
+            sampled_k_point_count=document.sampled_k_point_count,
+            k_point_source_label=document.k_point_source_label,
+            eigenvalues=document.eigenvalues,
+            occupations=document.occupations,
+            eigenvalue_source_label=document.eigenvalue_source_label,
+            band_count=document.band_count,
+            exit_status=document.exit_status,
+        )
+
     def _validate_spectrum(self, value: _Spectrum, label: str) -> None:
         if type(value) is not tuple or len(value) != len(self.k_points):
             raise ValueError(f"{label} must match the k-point count")
@@ -164,6 +189,10 @@ class QeNscfData:
             raise ValueError("spectral data and QEXSD structure identities disagree")
         if self.spectral.exit_status != self.qexsd.final_structure.exit_status:
             raise ValueError("spectral data and QEXSD exit status disagree")
+        if self.spectral != QeNscfSpectralData.from_document(self.document):
+            raise ValueError(
+                "spectral data must match the supplied parsed QEXSD document"
+            )
         expected = QeNscfConsistency(
             terminal_status_matches=(
                 self.streams.stdout.job_completed == (self.spectral.exit_status == 0)
@@ -327,24 +356,7 @@ class QeNscfDataExtractor:
             streams.stdout.k_point_count != expected_kpoint_count
         ):
             raise ValueError("stdout k-point count disagrees with the NSCF declaration")
-        spectral = QeNscfSpectralData(
-            source_path=document.source_path,
-            source_sha256=document.source_sha256,
-            source_byte_count=document.source_byte_count,
-            qexsd_version=document.qexsd_version,
-            producing_application=document.producing_application,
-            producing_application_version=document.producing_application_version,
-            declared_unit_system_label=document.declared_unit_system_label,
-            k_points=document.k_points,
-            k_point_weights=document.k_point_weights,
-            sampled_k_point_count=document.sampled_k_point_count,
-            k_point_source_label=document.k_point_source_label,
-            eigenvalues=document.eigenvalues,
-            occupations=document.occupations,
-            eigenvalue_source_label=document.eigenvalue_source_label,
-            band_count=document.band_count,
-            exit_status=document.exit_status,
-        )
+        spectral = QeNscfSpectralData.from_document(document)
         qexsd = QexsdData.from_document(qexsd_document)
         consistency = QeNscfConsistency(
             terminal_status_matches=(

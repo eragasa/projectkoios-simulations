@@ -32,8 +32,8 @@ manifest and a `QeNscfSavedStateHandoff` for the maintained
 
 `QeNscfArtifactInspector` verifies native process files and the saved-state
 manifest, then selects the sole declared QEXSD artifact for semantic parsing.
-Parsed QEXSD documents continue to enter through the structural protocol in
-`QeNscfDataExtractor`; this package does not duplicate semantic XML parsing.
+Parsed QEXSD documents enter `QeNscfDataExtractor` as nominal `QexsdDocument`
+values; this package does not duplicate semantic XML parsing.
 Process completion, manifest production, and dimensional consistency do not
 establish convergence or scientific validation. Multi-stage workflow
 composition remains application-owned.

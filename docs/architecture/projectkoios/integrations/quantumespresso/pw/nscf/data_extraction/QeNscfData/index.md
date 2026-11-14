@@ -10,6 +10,13 @@ with:
 - mechanical terminal and declared-shape consistency observations; and
 - an optional typed calculator execution record.
 
-Compatibility properties expose the previously flattened spectral and QEXSD
-identity fields. Values remain native: extraction does not silently normalize
-units, coordinates, weights, energy references, or spin semantics.
+Properties expose the spectral and QEXSD identity fields. Values remain native:
+extraction does not silently normalize units, coordinates, weights, energy
+references, or spin semantics.
+
+`QeNscfSpectralData.from_document(document)` retains the native fields of one
+nominal `QexsdDocument` without reparsing. Construction of `QeNscfData` checks
+all spectral fields against that supplied document, including ordered arrays,
+unit labels, and source byte count. Reconstructing a result with substituted
+spectra or metadata fails closed. This establishes internal source correlation,
+not independent numerical verification or scientific validation.
