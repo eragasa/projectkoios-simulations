@@ -113,7 +113,9 @@ columns beyond the frame as well.
 
 The [independent synthetic comparison](comparison.md) checks separately
 supplied responses against a scalar expansion in saved order, including a
-complete coordinate sweep and probes outside the saved span.
+complete coordinate sweep and probes outside the saved span. The proposed
+[streaming strategy](streaming.md) explains how to keep that coverage at
+larger row counts without changing the current comparator's limits.
 
 The [wavefunction decoder](../wavefunction/index.md) supplies no physical
 projectors or augmentation matrices. These controls do not verify a native
