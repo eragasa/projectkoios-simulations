@@ -1,8 +1,9 @@
 # QE saved wavefunctions and the ultrasoft overlap
 
 **Status:** The [point decoder](../wavefunction/index.md) implements a bounded
-profile with synthetic tests. Independent native coefficient verification and
-the physical overlap action remain outstanding.
+profile. The [supplied-factor method](../ultrasoft/index.md) checks positivity
+and compares full and correction responses on synthetic controls. It does not
+supply a native reference, QE factors or a qualified physical overlap action.
 
 A consumer needs two separately verifiable results at one saved point: the
 complex coefficients in file order, and the action of the physical overlap on

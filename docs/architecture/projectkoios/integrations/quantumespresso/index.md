@@ -16,6 +16,9 @@ saved-state handoff for `pw2wannier90.x`.
 [`wavefunction`](wavefunction/index.md) decodes one full-complex NSCF point
 under a bounded profile tested with synthetic data. It does not provide a
 physical overlap action.
+[`ultrasoft`](ultrasoft/index.md) applies supplied overlap factors and
+compares probe responses under a synthetic normalization. It does not
+construct or authenticate native QE factors.
 [`pw2wannier90`](pw2wannier90/index.md) owns native converter configuration,
 projection, execution effects, streams, and route-specific artifact inspection;
 its planned artifact closure keeps ordinary AMN/MMN localization distinct from
