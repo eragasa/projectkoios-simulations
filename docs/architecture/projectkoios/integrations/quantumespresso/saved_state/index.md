@@ -10,3 +10,7 @@ verification for the selected subset of a Quantum ESPRESSO `prefix.save` tree:
 - `QeSavedStateManifest`
 - `QeSavedStateManifestJsonCodec`
 - `QeSavedStateManifestVerifier`
+
+The [proposed wavefunction and ultrasoft overlap requirements](wavefunction-metric-requirements.md)
+separate file verification from coefficient decoding and physical metric
+qualification. Neither additional capability is provided by the verifier.
