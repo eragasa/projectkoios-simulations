@@ -1,5 +1,7 @@
 """Check A-only site recovery and discriminating faults on invented inputs."""
 
+from __future__ import annotations
+
 from struct import pack
 
 import numpy as np
@@ -16,6 +18,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.software_verification]
 
 
 class TestQeUltrasoftFactorImporter:
+    """Check that A-only import preserves row, channel and source atom identity."""
+
     def _importer(self, *, attempt: SyntheticAttempt) -> QeUltrasoftFactorImporter:
         return QeUltrasoftFactorImporter(
             plan=attempt.plan,
@@ -130,6 +134,55 @@ class TestQeUltrasoftFactorImporter:
         manifest = attempt.manifests[0]
         with pytest.raises(ValueError, match=message):
             self._importer(attempt=attempt).execute(
+                manifest=manifest,
+                manifest_sha256=digest(manifest),
+                payloads=attempt.streams[0],
+            )
+
+    @pytest.mark.parametrize(
+        ("ranks", "reason"),
+        [
+            pytest.param(
+                (40, 20, 10, 30),
+                "Miller join disagrees with global rank",
+                id="equal-saved-rows-exchanged",
+            ),
+            pytest.param(
+                (40, 10, 10, 30), "invalid global indices", id="duplicate-global-rank"
+            ),
+        ],
+    )
+    def test__QeUltrasoftFactorImporter__execute__ambiguous_rows(
+        self, *, ranks: tuple[int, int, int, int], reason: str
+    ) -> None:
+        """Reject an invalid A map even when coefficients cannot expose the fault.
+
+        Parameters
+        ----------
+        ranks
+            Replacement for the four leading global indices at the 33-row point.
+            Native rows two and three map to distinct saved labels one and two.
+        reason
+            Required rejection of the label join or of a non-injective inventory.
+        """
+
+        def change(part: str, ik: int, block: int, role: str, data: bytes) -> bytes:
+            """Rebind A's index trace without moving its Miller triples."""
+            if (part, ik, role) != ("A-factors", 3, "global"):
+                return data
+            assert data[:32] == pack("<4q", 40, 10, 20, 30)
+            return pack("<4q", *ranks) + data[32:]
+
+        attempt: SyntheticAttempt = synthetic_attempt(change=change)
+        saved: bytes = attempt.saved[1]
+        assert saved[:24] != saved[24:48]
+        # After the triples, every band starts with two identical complex zeros.
+        for start in range(33 * 24, len(saved), 33 * 16):
+            assert saved[start : start + 32] == bytes(32)
+        manifest: bytes = attempt.manifests[0]
+        importer: QeUltrasoftFactorImporter = self._importer(attempt=attempt)
+        with pytest.raises(ValueError, match=f"^{reason}$"):
+            importer.execute(
                 manifest=manifest,
                 manifest_sha256=digest(manifest),
                 payloads=attempt.streams[0],

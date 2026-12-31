@@ -141,9 +141,10 @@ alone cannot attest to the executed code path. Require the
 An unavailable certificate stops import; it is not proof of indefiniteness.
 An imported positive operator is not a qualified physical metric. Retain
 source and mapping records, failed prerequisites and numerical outcomes
-separately. Track direct-signal diagnostics independently of frame validity.
-The current streaming action omits them after a represented Gram failure;
-record missing diagnostics as unavailable, never as passes.
+separately. The [streaming comparison](streaming-comparison.md) still checks
+both direct signals after a represented Gram failure. Only the outside-span
+and outside-signal checks depend on projecting onto the saved frame. Record
+those omitted checks as unavailable, never as passes.
 
 ## Analytic factor fixture
 

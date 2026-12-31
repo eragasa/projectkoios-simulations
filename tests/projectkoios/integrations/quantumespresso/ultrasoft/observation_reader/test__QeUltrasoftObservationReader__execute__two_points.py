@@ -1,5 +1,7 @@
 """Adjudicate both invented points independently of candidate execution."""
 
+from __future__ import annotations
+
 import json
 from struct import pack
 
@@ -28,6 +30,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.software_verification]
 
 
 class TestQeUltrasoftObservationReader:
+    """Check both recorded points against sealed inputs and analytic responses."""
+
     def _reader(self, *, attempt: SyntheticAttempt) -> QeUltrasoftObservationReader:
         return QeUltrasoftObservationReader(
             plan=attempt.plan,
@@ -176,6 +180,63 @@ class TestQeUltrasoftObservationReader:
         assert failures[1] == 2 and failures[2] == 8 and failures[None] == 10
 
     @pytest.mark.parametrize(
+        "fault",
+        [
+            pytest.param("sites", id="exchange-complete-sites"),
+            pytest.param("augmentation", id="exchange-augmentation-only"),
+            pytest.param("phase", id="unit-phase-on-one-projector"),
+        ],
+    )
+    def test__QeUltrasoftObservationReader__execute__sealed_site_identity(
+        self, *, fault: str
+    ) -> None:
+        """Reject matching A/B substitutions against independent saved-site hashes.
+
+        Swapping whole sites or rephasing a column with diagonal augmentation
+        leaves the analytic action unchanged. Agreement of responses cannot
+        replace the identity check. These are invented bytes, not native data.
+
+        Parameters
+        ----------
+        fault
+            Substitution in both reference inventories at the 33-row point.
+        """
+        seed: SyntheticAttempt = synthetic_attempt()
+        factors: dict[str, bytes] = {
+            role: data for (_, _, ik, _, role), data in seed.streams[0] if ik == 3
+        }
+        assert factors["qq-1"] != factors["qq-2"]
+
+        def change(part: str, ik: int, block: int, role: str, data: bytes) -> bytes:
+            """Alter both factor streams before binding, never the action streams."""
+            if ik != 3 or part not in ("A-factors", "B-factors"):
+                return data
+            if fault in ("sites", "augmentation") and role in ("qq-1", "qq-2"):
+                return factors["qq-2" if role == "qq-1" else "qq-1"]
+            if role == "vkb" and fault == "sites":
+                # Each species occupies 18 contiguous columns of complex128.
+                split: int = 18 * 33 * 16
+                return data[split:] + data[:split]
+            if role == "vkb" and fault == "phase":
+                # The first packed column is atom two's e_13. Rotate 1 to i.
+                offset: int = 12 * 16
+                assert data[offset : offset + 16] == pack("<dd", 1, 0)
+                return data[:offset] + pack("<dd", 0, 1) + data[offset + 16 :]
+            return data
+
+        attempt: SyntheticAttempt = synthetic_attempt(change=change)
+        assert attempt.plan == seed.plan and attempt.streams[2:] == seed.streams[2:]
+        assert json.loads(attempt.seal)["sites"] == json.loads(seed.seal)["sites"]
+        for index in (0, 1):
+            assert attempt.manifests[index] != seed.manifests[index]
+        assert all(a == b for (_, a), (_, b) in zip(*attempt.streams[:2], strict=True))
+        reader: QeUltrasoftObservationReader = self._reader(attempt=attempt)
+        with pytest.raises(ValueError, match="^observation length or digest differs$"):
+            reader.execute(
+                seal=attempt.seal, manifests=attempt.manifests, streams=attempt.streams
+            )
+
+    @pytest.mark.parametrize(
         ("fault", "message"),
         [
             ("flipped-input", "probe bytes"),
@@ -185,6 +246,14 @@ class TestQeUltrasoftObservationReader:
             ("one-factor", "factor bytes"),
             ("both-factors", "digest"),
             ("bad-global", "global rank"),
+            pytest.param(
+                "equal-rows",
+                "reference global rank disagrees with saved labels",
+                id="exchange-equal-saved-rows",
+            ),
+            pytest.param(
+                "duplicate-rank", "invalid global indices", id="duplicate-global-rank"
+            ),
             ("wrong-offset", "offset"),
             ("axis", "channel"),
             ("local-trace", "digest"),
@@ -193,6 +262,16 @@ class TestQeUltrasoftObservationReader:
     def test__QeUltrasoftObservationReader__execute__reject_semantic_fault(
         self, *, fault: str, message: str
     ) -> None:
+        """Require a binding failure after rebuilding the synthetic inventories.
+
+        Parameters
+        ----------
+        fault
+            Association or response defect injected at the nonzero point.
+        message
+            Diagnostic distinguishing the expected check from a later failure.
+        """
+
         def changed(part: str, ik: int, block: int, role: str, data: bytes) -> bytes:
             if ik != 3:
                 return data
@@ -217,6 +296,11 @@ class TestQeUltrasoftObservationReader:
                 return pack("<d", -0.0) + data[8:]
             if fault == "bad-global" and role == "global":
                 return data[8:16] + data[:8] + data[16:]
+            if fault == "equal-rows" and role == "global":
+                # Exchange ranks for e_1 and e_2, both absent from all 20 bands.
+                return pack("<4q", 40, 20, 10, 30) + data[32:]
+            if fault == "duplicate-rank" and role == "global":
+                return pack("<4q", 40, 10, 10, 30) + data[32:]
             if fault == "wrong-offset" and role == "atoms":
                 return pack("<6q", 2, 18, 0, 1, 18, 18)
             if fault == "axis" and role == "qq-column" and part == "B-factors":
