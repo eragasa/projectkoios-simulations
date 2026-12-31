@@ -13,6 +13,11 @@ def test_provider_runtime_dependencies_are_declared() -> None:
     assert dependencies == {
         "numpy>=2.3,<3",
         (
+            "projectkoios-optimization[numpy] @ git+https://github.com/eragasa/"
+            "projectkoios-optimization.git@"
+            "2c6dd7f717722f6b0495feb8cfe1287a104268a6"
+        ),
+        (
             "projectkoios-physkit @ git+https://github.com/eragasa/"
             "projectkoios-physkit.git@"
             "7120b735c7e3e450aa8924780a71deb59d812632"
