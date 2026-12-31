@@ -194,7 +194,13 @@ class TestQeUltrasoftStreamingComparison:
         assert all(
             "Gram" in c.subject and c.squared_value == expected for c in failures
         )
-        assert not any(c.subject == "outside saved span" for c in result.checks)
+        # Both paired probes remain bright (3 times a vector of squared norm 2).
+        signals = [c for c in result.checks if c.subject == "direct signal"]
+        assert [c.column for c in signals] == [1, 2]
+        assert all(c.squared_value == 18 and c.outcome == "pass" for c in signals)
+        assert not any(
+            c.subject in ("outside saved span", "outside signal") for c in result.checks
+        )
 
     @pytest.mark.parametrize(
         "fault", ["poor", "unavailable"], ids=["bad-coefficients", "floating-breakdown"]

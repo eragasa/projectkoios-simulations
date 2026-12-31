@@ -76,7 +76,8 @@ following differences matter when comparing the two reports:
   both paths and both outputs. Four selected observed columns suffice for
   the two direct probe consistency checks.
 - A represented saved Gram defect above $g=2^{-24}$ forces failure through
-  the propagated Gram checks. No dependent coverage checks are issued then.
+  the propagated Gram checks. The direct signals are still checked for both
+  probes; only the outside-span and outside-signal checks require projection.
   This includes dependent frames, which the small comparator instead rejects
   during exact orthogonalization. Both directly observed Gram defects are
   checked independently of the propagated bounds.

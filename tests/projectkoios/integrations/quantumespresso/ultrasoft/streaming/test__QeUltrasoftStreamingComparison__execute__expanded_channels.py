@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gc
+import weakref
 from collections.abc import Iterator
 from dataclasses import replace
 from fractions import Fraction
@@ -115,6 +117,55 @@ class TestQeUltrasoftStreamingComparison:
                 instrumented=expected,
                 candidate=candidate,
             )
+
+    def test__QeUltrasoftStreamingComparison__execute__release_interior_tile(
+        self,
+    ) -> None:
+        """Check the reader can release earlier arrays before consuming the tail.
+
+        Use fresh, lazily produced responses. An interior tile has no edge
+        columns needed by the pair. Keeping the complete input would retain
+        its arrays at the later yield; this does not assert a peak RSS bound.
+        """
+        rows = 81
+        sites = self._sites(rows=rows)
+        overlap = QeUltrasoftOverlap(sites=sites)
+        stream = QeUltrasoftStreamingComparison(
+            candidate_overlap=overlap,
+            original_sites=sites,
+            instrumented_sites=sites,
+            global_indices=np.arange(1, rows + 1, dtype=np.int64),
+        )
+        frame = np.zeros((rows, 20), dtype=np.complex128)
+        frame[2:22] = np.eye(20) / 2
+
+        def tracked() -> Iterator[QeUltrasoftProbeObservations]:
+            """Hold weak references only, and check before the ninth yield."""
+            refs: list[weakref.ReferenceType[Complex128Array]] = []
+            for i, block in enumerate(
+                self._observations(overlap=overlap, frame=frame, inject=False), 1
+            ):
+                if i == 6:
+                    refs = [
+                        weakref.ref(matrix.magnitude)
+                        for matrix in (
+                            block.candidate.full,
+                            block.instrumented.correction,
+                            block.original_probes,
+                        )
+                    ]
+                    assert all(ref() is not None for ref in refs)
+                if i == 9:
+                    gc.collect()
+                    assert len(refs) == 3 and all(ref() is None for ref in refs)
+                yield block
+
+        assert (
+            stream.execute(
+                saved_bands=self._matrix(frame), observations=tracked()
+            ).outcome
+            == "pass"
+        )
 
     @pytest.mark.parametrize(
         "rows", [32, 37], ids=["dense-crosscheck", "partial-third-tile"]

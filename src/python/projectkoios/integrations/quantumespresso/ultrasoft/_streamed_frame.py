@@ -86,6 +86,22 @@ class _SavedFrame:
                     squared_limits=limits,
                 )
             )
+        # Direct signals need no frame projection, even on a failed Gram test.
+        floor = 128**2 * largest_squared_error
+        for j, col in enumerate(pair, 1):
+            direct = col.target.correction.squared()
+            threshold = floor * col.probe.squared()
+            results.append(
+                _Check(
+                    subject="direct signal",
+                    block=3,
+                    column=j,
+                    squared_value=direct,
+                    squared_value_upper=direct,
+                    squared_limits=(threshold, threshold),
+                    require_above=True,
+                )
+            )
         # A failed represented Gram prerequisite already forces failure. Do not
         # invert an unverified frame, or issue a dependent coverage verdict.
         if defect > _GRAM_LIMIT**2:
@@ -105,16 +121,9 @@ class _SavedFrame:
                 self.action.correction(probe=z).squared(),
                 radius_squared * self.norm_bound**2,
             )
-            direct = col.target.correction.squared()
-            floor = 128**2 * largest_squared_error
             minimum = x.squared() / 2**16
             for label, bounds, thresholds in (
                 ("outside saved span", outside, (minimum, minimum)),
-                (
-                    "direct signal",
-                    (direct, direct),
-                    (floor * x.squared(), floor * x.squared()),
-                ),
                 ("outside signal", signal, (floor * outside[0], floor * outside[1])),
             ):
                 results.append(
