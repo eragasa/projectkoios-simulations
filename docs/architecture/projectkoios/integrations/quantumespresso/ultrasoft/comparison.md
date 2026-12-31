@@ -19,6 +19,9 @@ The synthetic profile accepts 4–32 basis rows, 1–2 sites with 1–18 channel
 each, exactly real Hermitian site blocks, and 2–20 independent saved columns
 with fewer columns than rows. The small limits support discriminating
 controls and complete coordinate sweeps, **not** production basis sizes.
+The separate [streaming comparator](streaming-comparison.md) accepts
+one-shot synthetic schedules through 2,048 rows; its scale and coverage
+bounds are reported explicitly.
 
 The comparator joins signed integer Miller triples and independently sorts
 distinct positive global indices. Both must give the same mapping from saved
