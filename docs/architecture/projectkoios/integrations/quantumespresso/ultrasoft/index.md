@@ -111,6 +111,10 @@ columns beyond the frame as well.
 - Two-site tests exercise complex mixing and paired channel permutations;
   unpaired channel, point, source and basis declarations are rejected.
 
+The [independent synthetic comparison](comparison.md) checks separately
+supplied responses against a scalar expansion in saved order, including a
+complete coordinate sweep and probes outside the saved span.
+
 The [wavefunction decoder](../wavefunction/index.md) supplies no physical
 projectors or augmentation matrices. These controls do not verify a native
 metric or authorize a calculator occurrence.
