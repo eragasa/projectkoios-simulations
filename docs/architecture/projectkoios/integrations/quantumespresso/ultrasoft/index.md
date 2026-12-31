@@ -8,7 +8,9 @@ those factors belong to an actual saved state. The [native qualification
 requirements](../saved_state/wavefunction-metric-requirements.md) still apply.
 The proposed [reference driver](reference-driver.md) and [numerical
 budgets](reference-budgets.md) describe a future comparison, not an
-implemented or approved native reference.
+implemented or approved native reference. The proposed [observation
+reader](observation-reader.md) and [factor import](factor-import.md)
+contracts separate trusted byte acquisition from numerical comparison.
 
 ## Representation
 
@@ -113,9 +115,10 @@ columns beyond the frame as well.
 
 The [independent synthetic comparison](comparison.md) checks separately
 supplied responses against a scalar expansion in saved order, including a
-complete coordinate sweep and probes outside the saved span. The proposed
-[streaming strategy](streaming.md) explains how to keep that coverage at
-larger row counts without changing the current comparator's limits.
+complete coordinate sweep and probes outside the saved span. The separate
+[streaming comparator](streaming-comparison.md) implements the
+[streaming strategy](streaming.md) on synthetic schedules through 2,048
+rows without increasing the dense comparator's 32-row limit.
 
 The [wavefunction decoder](../wavefunction/index.md) supplies no physical
 projectors or augmentation matrices. These controls do not verify a native
