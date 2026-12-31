@@ -6,6 +6,9 @@ how closely does their action reproduce separately supplied probe responses?
 It cannot extract factors from a UPF, certify a QE build, or establish that
 those factors belong to an actual saved state. The [native qualification
 requirements](../saved_state/wavefunction-metric-requirements.md) still apply.
+The proposed [reference driver](reference-driver.md) and [numerical
+budgets](reference-budgets.md) describe a future comparison, not an
+implemented or approved native reference.
 
 ## Representation
 
