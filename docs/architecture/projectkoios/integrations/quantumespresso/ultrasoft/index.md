@@ -12,6 +12,10 @@ implemented or approved native reference. The proposed [observation
 reader](observation-reader.md) and [factor import](factor-import.md)
 contracts separate trusted byte acquisition from numerical comparison.
 
+The [synthetic observation reader and factor importer](synthetic-observations.md)
+connect invented two-point byte streams to this action and the independent
+streaming comparison. They accept no QE restart path or executable.
+
 ## Representation
 
 The public owners below live in
