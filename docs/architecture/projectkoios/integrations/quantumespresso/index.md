@@ -12,8 +12,10 @@ resolves exact repository pseudopotentials, stages verified inputs, and executes
 closed TOML declaration into inherited QE input cards, verifies and stages a
 parent SCF state, executes only with separate authorization, and emits a typed
 saved-state handoff for `pw2wannier90.x`.
-[`saved_state`](saved_state/index.md) verifies selected artifact identities;
-its wavefunction decoding and overlap requirements are proposals only.
+[`saved_state`](saved_state/index.md) verifies selected artifact identities.
+[`wavefunction`](wavefunction/index.md) decodes one full-complex NSCF point
+under a bounded profile tested with synthetic data. It does not provide a
+physical overlap action.
 [`pw2wannier90`](pw2wannier90/index.md) owns native converter configuration,
 projection, execution effects, streams, and route-specific artifact inspection;
 its planned artifact closure keeps ordinary AMN/MMN localization distinct from
@@ -36,9 +38,10 @@ correlation.
 
 ## Extraction boundary
 
-The integration depends on calculator-neutral simulation ports and records,
-plus PhysKit records. It does not import application packages or workflow
-implementations. The integration owns native QEXSD parsing but not KSD-specific
+The integration uses calculator-neutral simulation ports and records, PhysKit
+quantities and the typed arrays and validators from `projectkoios.numerics`
+in Project Koios Optimization. It does not import application packages or
+workflow implementations. It owns native QEXSD parsing but not KSD-specific
 Kohn–Sham semantic construction, scientific interpretation, or campaign policy.
 These dependency directions allow the complete provider package to move without
 moving workflow orchestration with it.

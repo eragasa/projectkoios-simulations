@@ -1,10 +1,14 @@
 # QE saved wavefunctions and the ultrasoft overlap
 
-**Proposed requirements, not implemented capabilities.** A consumer needs two
-separately verifiable results at one saved point: the complex coefficients in
-file order, and the action of the physical overlap on arbitrary columns in that
-same basis. File identity does not establish the first. Even exact orthonormality
-of the saved bands does not establish the second outside their span.
+**Status:** The [point decoder](../wavefunction/index.md) implements a bounded
+profile with synthetic tests. Independent native coefficient verification and
+the physical overlap action remain outstanding.
+
+A consumer needs two separately verifiable results at one saved point: the
+complex coefficients in file order, and the action of the physical overlap on
+arbitrary columns in that same basis. File identity does not establish the
+first. Even exact orthonormality of the saved bands does not establish the
+second outside their span.
 
 ## Ownership and scope
 

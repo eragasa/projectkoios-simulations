@@ -476,7 +476,11 @@ def test_physkit_runtime_dependency_binds_the_exact_main_commit() -> None:
         project = tomllib.load(stream)["project"]
 
     assert PHYSKIT_RUNTIME_DEPENDENCY in project["dependencies"]
-    assert sum("git+" in dependency for dependency in project["dependencies"]) == 1
+    assert sum("git+" in dependency for dependency in project["dependencies"]) == 2
+    assert (
+        "projectkoios-optimization[numpy] @ git+https://github.com/eragasa/"
+        "projectkoios-optimization.git@2c6dd7f717722f6b0495feb8cfe1287a104268a6"
+    ) in project["dependencies"]
     readme = (REPOSITORY_ROOT / "README.md").read_text()
     assert "projectkoios.integrations.wannier90/provenance.json" in readme
 
