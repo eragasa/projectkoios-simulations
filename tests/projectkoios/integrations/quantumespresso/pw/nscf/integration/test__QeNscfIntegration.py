@@ -119,21 +119,34 @@ class TestQeNscfIntegration:
         "field_name", ("k_points", "k_point_weights", "eigenvalues", "occupations")
     )
     def test_rejects_reordered_spectral_rows_under_unchanged_source_identity(
-        self, field_name: str
+        self, *, field_name: str
     ) -> None:
+        """Reject permutation of one native array under the original digest.
+
+        Parameters
+        ----------
+        field_name
+            Array to reverse while keeping all other observations fixed.
+        """
         data = QeNscfIntegration(self._configuration()).extract(
             stdout_payload=_STDOUT,
             stderr_payload=b"",
             qexsd_document=QEXSD_FIXTURES.controlled_document(),
         )
         assert data.occupations is not None
-        reordered = {
-            "k_points": tuple(reversed(data.k_points)),
-            "k_point_weights": tuple(reversed(data.k_point_weights)),
-            "eigenvalues": tuple(reversed(data.eigenvalues)),
-            "occupations": tuple(reversed(data.occupations)),
-        }
-        substituted = replace(data.spectral, **{field_name: reordered[field_name]})
+        match field_name:
+            case "k_points":
+                substituted = replace(data.spectral, k_points=data.k_points[::-1])
+            case "k_point_weights":
+                substituted = replace(
+                    data.spectral, k_point_weights=data.k_point_weights[::-1]
+                )
+            case "eigenvalues":
+                substituted = replace(data.spectral, eigenvalues=data.eigenvalues[::-1])
+            case "occupations":
+                substituted = replace(data.spectral, occupations=data.occupations[::-1])
+            case _:
+                pytest.fail(f"unknown spectral field: {field_name}")
 
         with pytest.raises(ValueError, match="spectral data.*parsed QEXSD"):
             replace(data, spectral=substituted)

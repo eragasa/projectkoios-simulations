@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from .records import QexsdDocument, QexsdSource, Spectrum, Vector3
+from .spectral import QexsdBandLayout
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,7 +150,7 @@ class QuantumEspressoXsdDocumentParser:
         fft_box = self._grid(self._single(basis_set, "fft_box"), "fft_box")
 
         band_structure = self._single(output, "band_structure")
-        band_count = self._positive_int(self._single(band_structure, "nbnd"), "nbnd")
+        layout = self._band_layout(band_structure)
         sampled_count = self._positive_int(self._single(band_structure, "nks"), "nks")
         entries = self._children(band_structure, "ks_energies")
         k_points: list[Vector3] = []
@@ -226,13 +227,56 @@ class QuantumEspressoXsdDocumentParser:
             eigenvalues=tuple(eigenvalues),
             occupations=occupations,
             eigenvalue_source_label="output/band_structure/ks_energies/eigenvalues",
-            band_count=band_count,
+            band_count=layout.row_width,
+            band_layout=layout,
             total_energy=total_energy,
             total_energy_source_label="output/total_energy/etot",
             fft_grid=fft_grid,
             fft_smooth=fft_smooth,
             fft_box=fft_box,
             exit_status=exit_status,
+        )
+
+    def _band_layout(self, output_bands: ET.Element) -> QexsdBandLayout:
+        """Read only output declarations, never input settings or row lengths."""
+
+        def token(name: str) -> str | None:
+            children = self._children(output_bands, name)
+            if not children:
+                return None
+            if len(children) != 1:
+                raise ValueError(f"duplicated singleton section: {name}")
+            if len(children[0]):
+                raise ValueError(f"{name} requires a single text token")
+            # XML Schema whitespace excludes Unicode spaces such as U+00A0.
+            value: str = (children[0].text or "").strip(" \t\r\n")
+            if not value:
+                raise ValueError(f"{name} requires text")
+            return value
+
+        def flag(name: str) -> bool | None:
+            value = token(name)
+            if value is None:
+                return None
+            if value not in {"true", "false", "1", "0"}:
+                raise ValueError(f"{name} must be an XML boolean")
+            return value in {"true", "1"}
+
+        def count(name: str) -> int | None:
+            value = token(name)
+            if value is None:
+                return None
+            if not value.isascii() or not value.removeprefix("+").isdecimal():
+                raise ValueError(f"{name} must be a positive integer")
+            return int(value, 10)
+
+        return QexsdBandLayout(
+            lsda=flag("lsda"),
+            noncolin=flag("noncolin"),
+            spinorbit=flag("spinorbit"),
+            nbnd=count("nbnd"),
+            nbnd_up=count("nbnd_up"),
+            nbnd_dw=count("nbnd_dw"),
         )
 
     def _children(self, parent: ET.Element, tag: str) -> list[ET.Element]:

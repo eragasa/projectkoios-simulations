@@ -304,6 +304,16 @@ class QePlaneWaveFrameExtractor:
         }:
             raise ValueError("spinor_component_count must be one or two")
         document = qexsd.document
+        layout = document.band_layout
+        band_count = layout.uniform_band_count
+        if band_count is None:
+            raise ValueError("plane-wave frames require equal channel widths")
+        if spin_channel_count != len(layout.blocks):
+            raise ValueError("spin_channel_count disagrees with QEXSD channels")
+        if layout.noncolin is not None and spinor_component_count != (
+            2 if layout.noncolin else 1
+        ):
+            raise ValueError("spinor_component_count disagrees with QEXSD noncolin")
         if document.declared_unit_system_label != "Hartree atomic units":
             raise ValueError("unsupported QEXSD declared unit system")
         if document.sampled_k_point_count != len(document.k_points):
@@ -379,7 +389,7 @@ class QePlaneWaveFrameExtractor:
             kpoints_reduced=self._array_vectors(reduced_array),
             kpoints_per_bohr=self._array_vectors(physical_kpoints),
             fft_grid=document.fft_grid,
-            band_count=document.band_count,
+            band_count=band_count,
             spin_channel_count=spin_channel_count,
             spinor_component_count=spinor_component_count,
         )

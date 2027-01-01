@@ -17,6 +17,7 @@ from projectkoios.integrations.quantumespresso.qexsd.records import (
     QexsdDocument,
     QexsdSource,
 )
+from projectkoios.integrations.quantumespresso.qexsd.spectral import QexsdBandLayout
 from projectkoios.physkit.units import ModelSystemUnitConverter, PhysicalUnit
 
 
@@ -173,6 +174,7 @@ class QexsdFixtureResources:
             k_points=((0.25, 0.0, 0.0),),
             eigenvalues=(tuple(0.0 for _ in range(12)),),
             band_count=12,
+            band_layout=QexsdBandLayout(lsda=None, noncolin=None, nbnd=12),
             fft_grid=(4, 4, 4),
         )
 
@@ -207,6 +209,7 @@ class QexsdFixtureResources:
             eigenvalues=((0.0,),),
             occupations=None,
             band_count=1,
+            band_layout=QexsdBandLayout(lsda=None, noncolin=None, nbnd=1),
             fft_grid=(1, 1, 1),
         )
 

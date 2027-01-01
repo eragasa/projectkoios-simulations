@@ -16,6 +16,7 @@ from projectkoios.integrations.quantumespresso.pw.data_extraction.qexsd import (
 from projectkoios.integrations.quantumespresso.qexsd.records import QexsdDocument
 from projectkoios.physkit.periodic.unit_cell import UnitCell
 from projectkoios.physkit.units import ModelSystemUnitConverter, PhysicalUnit
+from projectkoios.simulations.dft.electronic import DftSpinMode
 from projectkoios.simulations.dft.pw.bands import BandDiagramData
 from projectkoios.simulations.dft.pw.simulation import ResolvedPwDftSimulation
 
@@ -84,8 +85,9 @@ class QeBandsDataExtractor:
         if type(document) is not QexsdDocument:
             raise TypeError("QEXSD document must be a QexsdDocument")
         parsed = document
+        simulation: ResolvedPwDftSimulation = sampling_plan.calculation.simulation
         if not self._simulation_uses_same_cell(
-            sampling_plan.calculation.simulation,
+            simulation,
             qexsd.final_structure.unit_cell,
             tolerance=self.cell_tolerance,
         ):
@@ -101,7 +103,23 @@ class QeBandsDataExtractor:
             or len(parsed.eigenvalues) != parsed.sampled_k_point_count
         ):
             raise QeBandsDataError("QEXSD spectral array shape is inconsistent")
-        if expected_band_count is not None and parsed.band_count != expected_band_count:
+        layout = parsed.band_layout
+        mode: DftSpinMode = simulation.simulation.spin.mode
+        uses_soc: bool = mode is DftSpinMode.SPIN_ORBIT
+        uses_spinors: bool = mode is DftSpinMode.NONCOLLINEAR or uses_soc
+        # Absent flags provide no evidence for or against the requested mode.
+        if layout.lsda is not None and (
+            layout.lsda != (mode is DftSpinMode.COLLINEAR)
+            or layout.noncolin != uses_spinors
+            or (layout.spinorbit is not None and layout.spinorbit != uses_soc)
+        ):
+            raise QeBandsDataError(
+                "QEXSD spin layout disagrees with the configured simulation"
+            )
+        width = layout.uniform_band_count
+        if width is None:
+            raise QeBandsDataError("band diagrams require equal channel widths")
+        if expected_band_count is not None and width != expected_band_count:
             raise QeBandsDataError("QEXSD band count disagrees with the declaration")
         if any(len(row) != parsed.band_count for row in parsed.eigenvalues):
             raise QeBandsDataError("QEXSD eigenvalue rows have inconsistent shapes")
@@ -149,18 +167,29 @@ class QeBandsDataExtractor:
             PhysicalUnit("hartree"),
             PhysicalUnit("eV"),
         )
-        energies_ev = tuple(
-            tuple(value * hartree_to_ev for value in row) for row in parsed.eigenvalues
+        # Preserve channel identity along the path, even through crossings.
+        channels = tuple(
+            slice(start, start + width) for start in range(0, parsed.band_count, width)
         )
+        energies_ev = tuple(
+            tuple(
+                tuple(value * hartree_to_ev for value in row[channel])
+                for row in parsed.eigenvalues
+            )
+            for channel in channels
+        )
+        occupations = parsed.occupations
         diagram = BandDiagramData(
             calculation=sampling_plan.calculation,
             sampled_kpoints_reciprocal_fractional=expected_fractional,
             path_coordinate=coordinate,
             path_coordinate_label="reciprocal-path distance (1/angstrom)",
             branches=sampling_plan.diagram_branches(),
-            energies_ev=(energies_ev,),
-            occupations=(parsed.occupations,)
-            if parsed.occupations is not None
+            energies_ev=energies_ev,
+            occupations=tuple(
+                tuple(row[channel] for row in occupations) for channel in channels
+            )
+            if occupations is not None
             else None,
             reference_energy_ev=reference_energy_ev,
             reference_label=reference_label,
