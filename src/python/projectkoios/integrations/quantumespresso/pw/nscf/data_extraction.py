@@ -20,6 +20,7 @@ from projectkoios.integrations.quantumespresso.pw.relaxation.structure import (
     QexsdFinalStructure,
 )
 from projectkoios.integrations.quantumespresso.qexsd.records import QexsdDocument
+from projectkoios.integrations.quantumespresso.qexsd.spectral import QexsdBandLayout
 from projectkoios.simulations.execution import CalculatorExecutionRecord
 
 _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -46,6 +47,7 @@ class QeNscfSpectralData:
     occupations: _Spectrum | None
     eigenvalue_source_label: str
     band_count: int
+    band_layout: QexsdBandLayout
     exit_status: int
 
     def __post_init__(self) -> None:
@@ -73,6 +75,10 @@ class QeNscfSpectralData:
             raise ValueError("producing_application_version must be nonempty or None")
         if type(self.band_count) is not int or self.band_count <= 0:
             raise ValueError("band_count must be positive")
+        if type(self.band_layout) is not QexsdBandLayout:
+            raise TypeError("band_layout must be a QexsdBandLayout")
+        if self.band_count != self.band_layout.row_width:
+            raise ValueError("band_count disagrees with QEXSD channel dimensions")
         if type(self.sampled_k_point_count) is not int or (
             self.sampled_k_point_count <= 0
         ):
@@ -127,6 +133,7 @@ class QeNscfSpectralData:
             occupations=document.occupations,
             eigenvalue_source_label=document.eigenvalue_source_label,
             band_count=document.band_count,
+            band_layout=document.band_layout,
             exit_status=document.exit_status,
         )
 
@@ -193,6 +200,8 @@ class QeNscfData:
             raise ValueError(
                 "spectral data must match the supplied parsed QEXSD document"
             )
+        if self.spectral.band_layout.uniform_band_count is None:
+            raise ValueError("NSCF declaration requires equal channel widths")
         expected = QeNscfConsistency(
             terminal_status_matches=(
                 self.streams.stdout.job_completed == (self.spectral.exit_status == 0)
@@ -301,6 +310,10 @@ class QeNscfData:
         return self.spectral.eigenvalue_source_label
 
     @property
+    def band_layout(self) -> QexsdBandLayout:
+        return self.spectral.band_layout
+
+    @property
     def band_count(self) -> int:
         return self.spectral.band_count
 
@@ -341,7 +354,8 @@ class QeNscfDataExtractor:
         if type(qexsd_document) is not QexsdDocument:
             raise TypeError("qexsd_document must be a QexsdDocument")
         document = qexsd_document
-        if document.band_count != expected_band_count:
+        # PW's input nbnd applies to each channel, not the concatenated XML row.
+        if document.band_layout.uniform_band_count != expected_band_count:
             raise ValueError("QEXSD band count disagrees with the NSCF declaration")
         if document.sampled_k_point_count != expected_kpoint_count:
             raise ValueError("QEXSD k-point count disagrees with the NSCF declaration")
@@ -367,7 +381,7 @@ class QeNscfDataExtractor:
                 if streams.stdout.k_point_count is not None
                 else None
             ),
-            declared_band_count_matches=(document.band_count == expected_band_count),
+            declared_band_count_matches=True,
             declared_kpoint_count_matches=(
                 document.sampled_k_point_count == expected_kpoint_count
             ),

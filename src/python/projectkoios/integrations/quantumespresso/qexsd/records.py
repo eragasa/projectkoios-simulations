@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import ClassVar
 
+from .spectral import QexsdBandLayout, QexsdBandLevel
+
 type Vector3 = tuple[float, float, float]
 type Matrix3 = tuple[Vector3, Vector3, Vector3]
 type Vector3Sequence = tuple[Vector3, ...]
@@ -95,9 +97,9 @@ class QexsdDocument:
         Positive built-in integer equal to the atom declaration count.
     k_points, k_point_weights, sampled_k_point_count
         Ordered native sampling arrays and their declared positive count.
-    eigenvalues, occupations, band_count
-        Ordered finite spectral rows, optional occupation rows, and positive band
-        count with exact represented shape agreement.
+    eigenvalues, occupations, band_count, band_layout
+        Native spectral rows, optional occupations, total row width, and
+        output declarations. Only the layout identifies channel boundaries.
     total_energy
         Finite built-in-float native total-energy value.
     fft_grid, fft_smooth, fft_box
@@ -137,6 +139,7 @@ class QexsdDocument:
     occupations: Spectrum | None
     eigenvalue_source_label: str
     band_count: int
+    band_layout: QexsdBandLayout
     total_energy: float
     total_energy_source_label: str
     fft_grid: tuple[int, int, int]
@@ -242,6 +245,10 @@ class QexsdDocument:
         if any(not math.isfinite(value) or value < 0 for value in self.k_point_weights):
             raise ValueError("k-point weights must be finite and nonnegative")
         self._positive_integer(self.band_count, "band_count")
+        if type(self.band_layout) is not QexsdBandLayout:
+            raise TypeError("band_layout must be a QexsdBandLayout")
+        if self.band_count != self.band_layout.row_width:
+            raise ValueError("band_count disagrees with QEXSD channel dimensions")
         if type(self.eigenvalues) is not tuple:
             raise TypeError("eigenvalues must be a tuple")
         if len(self.eigenvalues) != len(self.k_points):
@@ -279,6 +286,29 @@ class QexsdDocument:
             raise TypeError("exit_status must be a built-in integer")
         if not 0 <= self.exit_status <= 255:
             raise ValueError("exit_status must be in 0..255")
+
+    def native_levels(self, *, k_point_index: int) -> tuple[QexsdBandLevel, ...]:
+        """Label one spatial row without changing the native order or units."""
+        if type(k_point_index) is not int or not (
+            1 <= k_point_index <= self.sampled_k_point_count
+        ):
+            raise ValueError("k_point_index must be a one-based spatial index")
+        row = k_point_index - 1
+        occupations = None if self.occupations is None else self.occupations[row]
+        levels: list[QexsdBandLevel] = []
+        for channel, width in self.band_layout.blocks:
+            for band_index in range(1, width + 1):
+                slot = len(levels)
+                levels.append(
+                    QexsdBandLevel(
+                        k_point_index=k_point_index,
+                        channel=channel,
+                        band_index=band_index,
+                        eigenvalue=self.eigenvalues[row][slot],
+                        occupation=None if occupations is None else occupations[slot],
+                    )
+                )
+        return tuple(levels)
 
     def _positive_integer(self, value: int, name: str) -> None:
         if type(value) is not int:

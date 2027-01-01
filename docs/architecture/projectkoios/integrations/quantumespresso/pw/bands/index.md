@@ -102,6 +102,14 @@ unit system is unsupported, dimensions disagree, the expected band count
 differs, or any observed k-point differs from the prepared path beyond the
 configured absolute tolerance.
 
+Explicit output flags must agree with the calculation's spin treatment:
+scalar requires unpolarized intent, LSDA requires collinear intent, and
+spinors require noncollinear or spin-orbit intent. An explicit `spinorbit`
+flag distinguishes the two spinor modes. An absent `spinorbit` flag does not
+rule either out. Unflagged legacy rows remain unspecified; the extractor does
+not infer output flags from the calculation or treat compatibility as proof
+that the calculation produced the supplied XML.
+
 ### K-point validation
 
 Let a declared fractional reciprocal point be
@@ -152,9 +160,12 @@ converted with PhysKit's `ModelSystemUnitConverter` from
 `PhysicalUnit("hartree")` to `PhysicalUnit("eV")`. This integration does not
 retain a local Hartree-to-eV constant. Occupations are
 retained exactly as parsed; they are not rescaled or interpreted. The extractor
-creates one neutral spin channel from one source row per prepared k-point.
-Spin-expanded layouts that do not have exactly one row per prepared sample are
-rejected rather than guessed.
+retains one spatial row per prepared sample. Scalar, spinor and unflagged
+single-block records yield one diagram channel. For LSDA the diagram has two
+channels (up, down), with the same split applied to energies and occupations.
+`expected_band_count` applies to each channel. The diagram requires equal
+channel widths; no padding, interleaving or energy sorting across channels is
+performed. Native labels and weights remain available in `qexsd.document`.
 
 An energy reference remains caller-supplied. The extractor does not infer the
 Fermi energy, highest occupied level, valence-band maximum, or band gap.
