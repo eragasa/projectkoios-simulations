@@ -22,6 +22,13 @@ neutral base request and produce immutable requests or coordinates:
 Recipes select scientific coordinates; they do not select executable paths or
 grant execution authority.
 
+## Proposed single-SCF replay and comparison admission
+
+The [draft source-admission contract](single-scf-replay-admission.md) describes
+how replay and comparison would verify a retained QE or VASP attempt before
+using its observation. It is not implemented and does not change convergence
+replay or grant execution authority.
+
 ## Result comparison
 
 `PwDftScfComparator` performs a pure ordered comparison after two child SCF
